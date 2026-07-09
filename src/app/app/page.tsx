@@ -613,7 +613,7 @@ export default function Dashboard() {
 
   if (!authChecked || isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center bg-void text-muted gap-4 h-screen">
+      <div data-ui="app-loading-screen" className="flex flex-col items-center justify-center bg-void text-muted gap-4 h-screen">
         <RefreshCw className="w-8 h-8 animate-spin text-glow" />
         <p className="font-mono text-xs uppercase tracking-[0.25em]">
           {!authChecked ? 'Verifying session…' : 'Initializing system…'}
@@ -638,37 +638,37 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden text-ink bg-void">
+    <div data-ui="app-shell" className="flex flex-col h-screen overflow-hidden text-ink bg-void">
 
       {/* Top app bar */}
       {!focusMode && (
-        <header className="h-16 flex items-center justify-between px-4 sm:px-6 border-b border-line bg-void2/70 backdrop-blur-md z-30 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-[3px] border border-glow/70 flex items-center justify-center text-glow led">
+        <header data-ui="app-topbar" className="h-16 flex items-center justify-between px-4 sm:px-6 border-b border-line bg-void2/70 backdrop-blur-md z-30 shrink-0">
+          <div data-ui="app-topbar-brand" className="flex items-center gap-3">
+            <div data-ui="app-topbar-logo" className="chamfer-sm w-8 h-8 border border-glow/70 flex items-center justify-center text-glow led">
               <BookText className="w-4 h-4" />
             </div>
             <div>
-              <h1 className="font-display text-lg font-semibold tracking-[0.08em] uppercase leading-none">
+              <h1 data-ui="app-topbar-title" className="font-display text-lg font-semibold tracking-[0.08em] uppercase leading-none">
                 <span className="text-glow glow-text">RE</span>FLECT
               </h1>
               <p className="label mt-1">System · {surface === 'journal' ? 'Log' : 'Patterns'}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div data-ui="app-topbar-actions" className="flex items-center gap-3">
             {backupStatus && (
-              <span className="hidden sm:flex text-[11px] text-glow bg-glow/10 border border-glow/20 px-3 py-1 rounded-[3px] items-center gap-1.5 font-mono tracking-wider animate-fade-in">
+              <span data-ui="app-topbar-backup-status" className="hidden sm:flex text-[11px] text-glow bg-glow/10 border border-glow/20 px-3 py-1 items-center gap-1.5 font-mono tracking-wider animate-fade-in">
                 {backupStatus}
               </span>
             )}
 
             {surface === 'journal' && (
-              <div className="flex items-center gap-2">
+              <div data-ui="journal-save-controls" className="flex items-center gap-2">
                 {saveIndicator(saveStatus, 'SAVED')}
-                <button onClick={triggerManualSave} className="text-[11px] font-mono tracking-wider uppercase border border-line hover:border-lineglow text-ink2 hover:text-ink px-3 py-1.5 rounded-[3px] flex items-center gap-2 transition">
+                <button data-ui="journal-save-button" onClick={triggerManualSave} className="text-[11px] font-mono tracking-wider uppercase border border-line hover:border-lineglow text-ink2 hover:text-ink px-3 py-1.5 flex items-center gap-2 transition">
                   <Save className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Save</span>
                 </button>
-                <button onClick={() => setShowBackups(!showBackups)} className={`text-[11px] font-mono tracking-wider uppercase border px-3 py-1.5 rounded-[3px] flex items-center gap-2 transition ${showBackups ? 'bg-glow/10 border-glow/40 text-glow' : 'border-line hover:border-lineglow text-ink2'}`}>
+                <button data-ui="journal-restore-toggle" onClick={() => setShowBackups(!showBackups)} className={`text-[11px] font-mono tracking-wider uppercase border px-3 py-1.5 flex items-center gap-2 transition ${showBackups ? 'bg-glow/10 border-glow/40 text-glow' : 'border-line hover:border-lineglow text-ink2'}`}>
                   <History className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Restore</span>
                 </button>
               </div>
@@ -676,12 +676,12 @@ export default function Dashboard() {
 
             <RankBadge levelInfo={levelInfo} onClick={() => setShowStatus(true)} />
 
-            <div className="flex items-center gap-2 pl-3 border-l border-line">
+            <div data-ui="app-topbar-user" className="flex items-center gap-2 pl-3 border-l border-line">
               <div className="hidden sm:flex items-center gap-1.5 text-xs text-ink2" title={user?.email}>
                 <UserCircle className="w-4 h-4 text-muted" />
                 <span className="font-medium max-w-[120px] truncate">{user?.name}</span>
               </div>
-              <button onClick={handleLogout} title="Log out" className="text-ink2 border border-line hover:border-hp/40 hover:text-hp px-2.5 py-1.5 rounded-[3px] transition">
+              <button data-ui="app-topbar-logout" onClick={handleLogout} title="Log out" className="text-ink2 border border-line hover:border-hp/40 hover:text-hp px-2.5 py-1.5 transition">
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -694,13 +694,13 @@ export default function Dashboard() {
 
         {/* Left rail (desktop) */}
         {!focusMode && (
-          <aside className="hidden md:flex w-72 border-r border-line bg-void2/40 flex-col shrink-0">
+          <aside data-ui="app-sidebar" className="hidden md:flex w-72 border-r border-line bg-void2/40 flex-col shrink-0">
             {/* Surface switch */}
-            <nav className="p-3 flex flex-col gap-1 border-b border-line">
-              <button onClick={() => setSurface('journal')} className={`flex items-center gap-3 px-3 py-2.5 rounded-[3px] font-mono text-xs tracking-[0.12em] uppercase transition border ${surface === 'journal' ? 'text-glow border-lineglow bg-glow/[0.06]' : 'text-ink2 border-transparent hover:text-ink'}`}>
+            <nav data-ui="sidebar-surface-nav" className="p-3 flex flex-col gap-1 border-b border-line">
+              <button data-ui="sidebar-nav-journal" onClick={() => setSurface('journal')} className={`flex items-center gap-3 px-3 py-2.5 font-mono text-xs tracking-[0.12em] uppercase transition border ${surface === 'journal' ? 'text-glow border-lineglow bg-glow/[0.06]' : 'text-ink2 border-transparent hover:text-ink'}`}>
                 <BookText className="w-4 h-4" /> Journal
               </button>
-              <button onClick={() => setSurface('patterns')} className={`flex items-center justify-between px-3 py-2.5 rounded-[3px] font-mono text-xs tracking-[0.12em] uppercase transition border ${surface === 'patterns' ? 'text-glow border-lineglow bg-glow/[0.06]' : 'text-ink2 border-transparent hover:text-ink'}`}>
+              <button data-ui="sidebar-nav-patterns" onClick={() => setSurface('patterns')} className={`flex items-center justify-between px-3 py-2.5 font-mono text-xs tracking-[0.12em] uppercase transition border ${surface === 'patterns' ? 'text-glow border-lineglow bg-glow/[0.06]' : 'text-ink2 border-transparent hover:text-ink'}`}>
                 <span className="flex items-center gap-3"><Radar className="w-4 h-4" /> Patterns</span>
                 {patterns.length > 0 && <span className="text-[10px] text-muted">{patterns.length}</span>}
               </button>
@@ -709,13 +709,13 @@ export default function Dashboard() {
             {surface === 'journal' ? (
               <div className="flex-1 flex flex-col overflow-hidden">
                 {/* Stats */}
-                <div className="grid grid-cols-3 gap-2 p-3 border-b border-line">
+                <div data-ui="journal-stats" className="grid grid-cols-3 gap-2 p-3 border-b border-line">
                   {[
                     { k: 'Words', v: stats.totalWords.toLocaleString() },
                     { k: 'Entries', v: stats.totalEntries },
                     { k: 'Streak', v: `${stats.streak}d` },
                   ].map((s) => (
-                    <div key={s.k} className="border border-line rounded-[3px] p-2.5 bg-panel/50">
+                    <div key={s.k} data-ui={`journal-stat-${s.k.toLowerCase()}`} className="border border-line p-2.5 bg-panel/50">
                       <div className="label">{s.k}</div>
                       <div className="font-mono text-base font-bold mt-1 text-ink tabular-nums">{s.v}</div>
                     </div>
@@ -725,18 +725,19 @@ export default function Dashboard() {
                 <DailyQuests quests={dailyQuests} />
 
                 {/* Search */}
-                <div className="p-3 border-b border-line">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted" />
+                <div data-ui="journal-search" className="p-3 border-b border-line">
+                  <div className="input-field relative">
+                    <Search className="absolute left-1 top-2.5 w-4 h-4 text-muted" />
                     <input
+                      data-ui="journal-search-input"
                       type="text"
                       placeholder="Search entries…"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-panel/60 border border-line focus:border-glow/40 rounded-[3px] py-2 pl-9 pr-8 text-xs text-ink placeholder-muted outline-none transition"
+                      className="input-sys w-full py-2 pl-7 pr-8 text-xs text-ink placeholder-muted transition"
                     />
                     {searchQuery && (
-                      <button onClick={() => setSearchQuery('')} className="absolute right-3 top-2.5 text-muted hover:text-ink">
+                      <button data-ui="journal-search-clear" onClick={() => setSearchQuery('')} className="absolute right-3 top-2.5 text-muted hover:text-ink">
                         <X className="w-3.5 h-3.5" />
                       </button>
                     )}
@@ -744,12 +745,12 @@ export default function Dashboard() {
                 </div>
 
                 {/* Tree or search results */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar">
+                <div data-ui="journal-tree-scroll" className="flex-1 overflow-y-auto custom-scrollbar">
                   {!searchQuery.trim() ? (
-                    <div className="p-2 space-y-1">
-                      <div className="px-2 py-1.5 flex items-center justify-between">
+                    <div data-ui="journal-tree" className="p-2 space-y-1">
+                      <div data-ui="journal-tree-header" className="px-2 py-1.5 flex items-center justify-between">
                         <span className="label">Goals · Sections</span>
-                        <button onClick={handleAddGoal} className="text-[10px] font-mono uppercase tracking-wider text-glow hover:text-ink flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-glow/10 transition">
+                        <button data-ui="journal-add-goal-button" onClick={handleAddGoal} className="text-[10px] font-mono uppercase tracking-wider text-glow hover:text-ink flex items-center gap-1 px-1.5 py-0.5 hover:bg-glow/10 transition">
                           <Plus className="w-3 h-3" /> Goal
                         </button>
                       </div>
@@ -757,17 +758,17 @@ export default function Dashboard() {
                       {store?.goals.map((goal) => {
                         const expanded = expandedGoals[goal.id] !== false;
                         return (
-                          <div key={goal.id} className="space-y-0.5">
-                            <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-[3px] hover:bg-panel/60 transition">
-                              <button onClick={() => setExpandedGoals((p) => ({ ...p, [goal.id]: !expanded }))} className="text-muted hover:text-ink shrink-0">
+                          <div key={goal.id} data-ui={`journal-goal-${goal.id}`} className="space-y-0.5">
+                            <div className="group flex items-center gap-1.5 px-2 py-1.5 hover:bg-panel/60 transition">
+                              <button data-ui={`journal-goal-toggle-${goal.id}`} onClick={() => setExpandedGoals((p) => ({ ...p, [goal.id]: !expanded }))} className="text-muted hover:text-ink shrink-0">
                                 <ChevronRight className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-90' : ''}`} />
                               </button>
                               <Target className="w-3.5 h-3.5 text-glow/70 shrink-0" />
                               <span className="flex-1 text-xs font-semibold text-ink truncate">{goal.title}</span>
                               <span className="font-mono text-[9px] text-muted shrink-0">{goal.sections.length}</span>
                               <div className="hidden group-hover:flex items-center gap-1 shrink-0">
-                                <button onClick={() => handleRenameGoal(goal.id)} title="Rename" className="text-muted hover:text-ink p-0.5"><Edit3 className="w-3 h-3" /></button>
-                                <button onClick={() => handleDeleteGoal(goal.id)} title="Delete" className="text-muted hover:text-hp p-0.5"><X className="w-3 h-3" /></button>
+                                <button data-ui={`journal-goal-rename-${goal.id}`} onClick={() => handleRenameGoal(goal.id)} title="Rename" className="text-muted hover:text-ink p-0.5"><Edit3 className="w-3 h-3" /></button>
+                                <button data-ui={`journal-goal-delete-${goal.id}`} onClick={() => handleDeleteGoal(goal.id)} title="Delete" className="text-muted hover:text-hp p-0.5"><X className="w-3 h-3" /></button>
                               </div>
                             </div>
 
@@ -777,20 +778,20 @@ export default function Dashboard() {
                                   const isActive = goal.id === activeGoalId && sec.id === activeSectionId;
                                   const hasToday = sec.entries.some((e) => e.date === today && e.content.trim());
                                   return (
-                                    <button key={sec.id} onClick={() => handleSelectSection(goal.id, sec.id)} className={`group/sec w-full text-left px-2.5 py-2 rounded-[3px] flex items-center justify-between gap-2 transition border ${isActive ? 'bg-glow/[0.06] border-lineglow text-ink' : 'border-transparent hover:bg-panel/50 text-ink2 hover:text-ink'}`}>
+                                    <button key={sec.id} data-ui={`journal-section-${sec.id}`} onClick={() => handleSelectSection(goal.id, sec.id)} className={`group/sec w-full text-left px-2.5 py-2 flex items-center justify-between gap-2 transition border ${isActive ? 'bg-glow/[0.06] border-lineglow text-ink' : 'border-transparent hover:bg-panel/50 text-ink2 hover:text-ink'}`}>
                                       <span className="flex items-center gap-1.5 min-w-0">
                                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasToday ? 'bg-glow dot-glow' : 'bg-line'}`} title={hasToday ? 'Logged today' : 'No entry today'} />
                                         <span className="text-xs font-medium truncate">{sec.title}</span>
                                       </span>
                                       <span className="flex items-center gap-1.5 shrink-0">
                                         <span className="font-mono text-[9px] text-muted">{sec.entries.length}</span>
-                                        <Edit3 onClick={(e) => { e.stopPropagation(); handleRenameSection(goal.id, sec.id); }} className="w-3 h-3 text-muted hover:text-ink opacity-0 group-hover/sec:opacity-100 transition" />
-                                        <X onClick={(e) => { e.stopPropagation(); handleDeleteSection(goal.id, sec.id); }} className="w-3 h-3 text-muted hover:text-hp opacity-0 group-hover/sec:opacity-100 transition" />
+                                        <Edit3 data-ui={`journal-section-rename-${sec.id}`} onClick={(e) => { e.stopPropagation(); handleRenameSection(goal.id, sec.id); }} className="w-3 h-3 text-muted hover:text-ink opacity-0 group-hover/sec:opacity-100 transition" />
+                                        <X data-ui={`journal-section-delete-${sec.id}`} onClick={(e) => { e.stopPropagation(); handleDeleteSection(goal.id, sec.id); }} className="w-3 h-3 text-muted hover:text-hp opacity-0 group-hover/sec:opacity-100 transition" />
                                       </span>
                                     </button>
                                   );
                                 })}
-                                <button onClick={() => handleAddSection(goal.id)} className="w-full text-left px-2.5 py-1.5 rounded-[3px] text-[10px] font-mono uppercase tracking-wider text-muted hover:text-glow hover:bg-panel/50 flex items-center gap-1.5 transition">
+                                <button data-ui={`journal-add-section-${goal.id}`} onClick={() => handleAddSection(goal.id)} className="w-full text-left px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-muted hover:text-glow hover:bg-panel/50 flex items-center gap-1.5 transition">
                                   <Plus className="w-3 h-3" /> New section
                                 </button>
                               </div>
@@ -800,25 +801,25 @@ export default function Dashboard() {
                       })}
 
                       {(!store || store.goals.length === 0) && (
-                        <div className="p-8 text-center text-muted flex flex-col items-center gap-2">
+                        <div data-ui="journal-empty-goals" className="p-8 text-center text-muted flex flex-col items-center gap-2">
                           <Target className="w-6 h-6 text-line" />
                           <span className="text-xs">No goals yet.</span>
-                          <button onClick={handleAddGoal} className="text-[10px] font-mono uppercase tracking-wider text-glow hover:text-ink">Create your first goal</button>
+                          <button data-ui="journal-create-first-goal" onClick={handleAddGoal} className="text-[10px] font-mono uppercase tracking-wider text-glow hover:text-ink">Create your first goal</button>
                         </div>
                       )}
                     </div>
                   ) : (
-                    <div className="p-2 space-y-1">
+                    <div data-ui="journal-search-results" className="p-2 space-y-1">
                       <div className="px-3 py-2 label">Results ({searchResults.length})</div>
                       {searchResults.map((r) => (
-                        <button key={`${r.goalId}-${r.sectionId}`} onClick={() => handleSelectSection(r.goalId, r.sectionId)} className="w-full text-left p-3 rounded-[3px] border border-transparent hover:bg-panel/50 hover:border-line flex flex-col gap-1 transition">
+                        <button key={`${r.goalId}-${r.sectionId}`} data-ui={`journal-search-result-${r.sectionId}`} onClick={() => handleSelectSection(r.goalId, r.sectionId)} className="w-full text-left p-3 border border-transparent hover:bg-panel/50 hover:border-line flex flex-col gap-1 transition">
                           <span className="label text-[9px]">{r.goalTitle}</span>
                           <span className="text-xs font-semibold text-ink">{r.sectionTitle}</span>
                           {r.snippet && <p className="text-[11px] text-muted line-clamp-1">{r.snippet}</p>}
                         </button>
                       ))}
                       {searchResults.length === 0 && (
-                        <div className="p-8 text-center text-muted flex flex-col items-center gap-2">
+                        <div data-ui="journal-search-empty" className="p-8 text-center text-muted flex flex-col items-center gap-2">
                           <Search className="w-5 h-5 text-line" /><span className="text-xs">No matches</span>
                         </div>
                       )}
@@ -828,12 +829,12 @@ export default function Dashboard() {
               </div>
             ) : (
               /* Patterns rail: tag filters */
-              <div className="flex-1 overflow-y-auto custom-scrollbar p-3">
+              <div data-ui="patterns-tag-filter-rail" className="flex-1 overflow-y-auto custom-scrollbar p-3">
                 <div className="label mb-2">Filter by tag</div>
                 <div className="flex flex-wrap gap-1.5">
-                  <button onClick={() => setTagFilter(null)} className={`text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-[3px] border transition ${!tagFilter ? 'border-glow/40 text-glow bg-glow/[0.06]' : 'border-line text-ink2 hover:text-ink'}`}>All ({patterns.length})</button>
+                  <button data-ui="patterns-tag-filter-all" onClick={() => setTagFilter(null)} className={`text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 border transition ${!tagFilter ? 'border-glow/40 text-glow bg-glow/[0.06]' : 'border-line text-ink2 hover:text-ink'}`}>All ({patterns.length})</button>
                   {allTags.map((t) => (
-                    <button key={t} onClick={() => setTagFilter(t)} className={`text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-[3px] border transition ${tagFilter === t ? 'border-glow/40 text-glow bg-glow/[0.06]' : 'border-line text-ink2 hover:text-ink'}`}>{t}</button>
+                    <button key={t} data-ui={`patterns-tag-filter-${t}`} onClick={() => setTagFilter(t)} className={`text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 border transition ${tagFilter === t ? 'border-glow/40 text-glow bg-glow/[0.06]' : 'border-line text-ink2 hover:text-ink'}`}>{t}</button>
                   ))}
                   {allTags.length === 0 && <span className="text-xs text-muted">No tags yet.</span>}
                 </div>
@@ -843,41 +844,41 @@ export default function Dashboard() {
         )}
 
         {/* Main content */}
-        <main className="flex-1 flex flex-col bg-void overflow-hidden relative">
+        <main data-ui="app-main" className="flex-1 flex flex-col bg-void overflow-hidden relative">
           {surface === 'journal' ? renderJournal() : renderPatterns()}
 
           {/* Restore drawer */}
           {showBackups && surface === 'journal' && (
-            <div className="absolute inset-y-0 right-0 w-full sm:w-96 border-l border-line bg-void shadow-2xl z-40 flex flex-col animate-slide-in">
-              <div className="h-16 flex items-center justify-between px-6 border-b border-line">
+            <div data-ui="journal-restore-drawer" className="absolute inset-y-0 right-0 w-full sm:w-96 border-l border-line bg-void shadow-2xl z-40 flex flex-col animate-slide-in">
+              <div data-ui="journal-restore-drawer-header" className="h-16 flex items-center justify-between px-6 border-b border-line">
                 <div className="flex items-center gap-2">
                   <History className="w-4 h-4 text-glow" />
                   <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-ink">Restore Points</h3>
                 </div>
-                <button onClick={() => setShowBackups(false)} className="p-1 rounded-[3px] border border-line hover:border-lineglow text-ink2 hover:text-ink transition"><X className="w-4 h-4" /></button>
+                <button data-ui="journal-restore-close" onClick={() => setShowBackups(false)} className="p-1 border border-line hover:border-lineglow text-ink2 hover:text-ink transition"><X className="w-4 h-4" /></button>
               </div>
               <div className="p-4 border-b border-line">
-                <button onClick={handleManualBackup} className="w-full text-xs font-mono uppercase tracking-wider py-2.5 bg-glow/10 border border-glow/40 text-glow rounded-[3px] flex items-center justify-center gap-2 transition hover:bg-glow/20">
+                <button data-ui="journal-create-restore-point" onClick={handleManualBackup} className="btn-sys chamfer w-full text-xs font-mono uppercase tracking-wider py-2.5 flex items-center justify-center gap-2">
                   <Plus className="w-4 h-4" /> Create Restore Point
                 </button>
               </div>
-              <div className="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-2">
+              <div data-ui="journal-restore-list" className="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-2">
                 <div className="label mb-1">Available Points</div>
                 {backups.map((bName) => {
                   const cleanName = bName.replace('journal-backup-', '').replace('.json', '');
                   const dateStr = cleanName.split('T')[0];
                   const timeStr = cleanName.split('T')[1]?.replace(/-/g, ':').substring(0, 8) || '';
                   return (
-                    <div key={bName} className="p-3 bg-panel/50 border border-line rounded-[3px] flex flex-col gap-2">
+                    <div key={bName} data-ui={`journal-restore-item-${cleanName}`} className="p-3 bg-panel/50 border border-line flex flex-col gap-2">
                       <div className="flex items-center justify-between">
                         <div className="flex flex-col">
                           <span className="text-xs font-semibold text-ink font-mono">{dateStr}</span>
                           <span className="text-[10px] font-mono text-muted mt-0.5">{timeStr}</span>
                         </div>
-                        <span className="label text-[9px] border border-line px-1 rounded-[2px]">POINT</span>
+                        <span className="label text-[9px] border border-line px-1">POINT</span>
                       </div>
                       <div className="border-t border-line pt-2">
-                        <button onClick={() => handleRevertBackup(bName)} className="w-full text-[10px] font-mono uppercase tracking-wider py-1.5 rounded-[3px] border border-line hover:border-lineglow hover:text-ink text-ink2 transition flex items-center justify-center gap-1.5">
+                        <button data-ui={`journal-restore-apply-${cleanName}`} onClick={() => handleRevertBackup(bName)} className="w-full text-[10px] font-mono uppercase tracking-wider py-1.5 border border-line hover:border-lineglow hover:text-ink text-ink2 transition flex items-center justify-center gap-1.5">
                           <FolderOpen className="w-3.5 h-3.5" /> Restore
                         </button>
                       </div>
@@ -885,7 +886,7 @@ export default function Dashboard() {
                   );
                 })}
                 {backups.length === 0 && (
-                  <div className="p-8 text-center text-muted flex flex-col items-center gap-2">
+                  <div data-ui="journal-restore-empty" className="p-8 text-center text-muted flex flex-col items-center gap-2">
                     <Clock className="w-5 h-5 text-line" /><span className="text-xs">No restore points yet.</span>
                   </div>
                 )}
@@ -897,11 +898,11 @@ export default function Dashboard() {
 
       {/* Bottom tab bar (mobile) */}
       {!focusMode && (
-        <nav className="md:hidden flex border-t border-line bg-void2 shrink-0">
-          <button onClick={() => setSurface('journal')} className={`flex-1 flex flex-col items-center gap-1 py-2.5 font-mono text-[10px] uppercase tracking-wider ${surface === 'journal' ? 'text-glow' : 'text-muted'}`}>
+        <nav data-ui="app-mobile-nav" className="md:hidden flex border-t border-line bg-void2 shrink-0">
+          <button data-ui="mobile-nav-journal" onClick={() => setSurface('journal')} className={`flex-1 flex flex-col items-center gap-1 py-2.5 font-mono text-[10px] uppercase tracking-wider ${surface === 'journal' ? 'text-glow' : 'text-muted'}`}>
             <BookText className="w-5 h-5" /> Journal
           </button>
-          <button onClick={() => setSurface('patterns')} className={`flex-1 flex flex-col items-center gap-1 py-2.5 font-mono text-[10px] uppercase tracking-wider ${surface === 'patterns' ? 'text-glow' : 'text-muted'}`}>
+          <button data-ui="mobile-nav-patterns" onClick={() => setSurface('patterns')} className={`flex-1 flex flex-col items-center gap-1 py-2.5 font-mono text-[10px] uppercase tracking-wider ${surface === 'patterns' ? 'text-glow' : 'text-muted'}`}>
             <Radar className="w-5 h-5" /> Patterns
           </button>
         </nav>
@@ -933,7 +934,7 @@ export default function Dashboard() {
   function renderJournal() {
     if (!activeSection || !activeGoal) {
       return (
-        <div className="flex-1 flex flex-col items-center justify-center text-muted gap-4 p-6">
+        <div data-ui="journal-no-section-selected" className="flex-1 flex flex-col items-center justify-center text-muted gap-4 p-6">
           <BookText className="w-10 h-10 text-line" />
           <div className="text-center">
             <p className="font-display text-sm uppercase tracking-wider text-ink2">No section selected</p>
@@ -944,24 +945,24 @@ export default function Dashboard() {
     }
 
     return (
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div data-ui="journal-surface" className="flex-1 flex flex-col overflow-hidden">
         {/* Editor header */}
-        <div className={`border-b border-line flex items-center justify-between px-4 sm:px-6 py-3 shrink-0 gap-3 ${focusMode ? 'bg-void' : 'bg-panel/20'}`}>
+        <div data-ui="journal-editor-header" className={`border-b border-line flex items-center justify-between px-4 sm:px-6 py-3 shrink-0 gap-3 ${focusMode ? 'bg-void' : 'bg-panel/20'}`}>
           <div className="flex items-center gap-2 min-w-0">
             <FileText className="w-4 h-4 text-glow shrink-0" />
-            <span className="text-xs font-semibold text-ink truncate">
+            <span data-ui="journal-editor-title" className="text-xs font-semibold text-ink truncate">
               {activeGoal.title} <span className="text-muted">/</span> {activeSection.title}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div data-ui="journal-date-controls" className="flex items-center gap-1.5 shrink-0">
             <span className="hidden sm:inline font-mono text-[11px] text-glow tracking-wider mr-1">{hudStamp(journalDate)}</span>
-            <button onClick={() => shiftJournalDay(-1)} className="w-7 h-7 rounded-[3px] border border-line hover:border-lineglow flex items-center justify-center text-ink2 transition" title="Previous day"><ChevronLeft className="w-3.5 h-3.5" /></button>
-            <input type="date" value={journalDate} max={today} onChange={(e) => setJournalDate(e.target.value)} className="bg-panel border border-line text-[11px] rounded-[3px] py-1 px-2 text-ink focus:border-glow/40 outline-none transition" />
-            <button onClick={() => shiftJournalDay(1)} disabled={journalDate >= today} className="w-7 h-7 rounded-[3px] border border-line hover:border-lineglow flex items-center justify-center text-ink2 transition disabled:opacity-30 disabled:pointer-events-none" title="Next day"><ChevronRight className="w-3.5 h-3.5" /></button>
+            <button data-ui="journal-prev-day" onClick={() => shiftJournalDay(-1)} className="w-7 h-7 border border-line hover:border-lineglow flex items-center justify-center text-ink2 transition" title="Previous day"><ChevronLeft className="w-3.5 h-3.5" /></button>
+            <input data-ui="journal-date-input" type="date" value={journalDate} max={today} onChange={(e) => setJournalDate(e.target.value)} className="bg-panel border border-line text-[11px] py-1 px-2 text-ink focus:border-glow/40 outline-none transition" />
+            <button data-ui="journal-next-day" onClick={() => shiftJournalDay(1)} disabled={journalDate >= today} className="w-7 h-7 border border-line hover:border-lineglow flex items-center justify-center text-ink2 transition disabled:opacity-30 disabled:pointer-events-none" title="Next day"><ChevronRight className="w-3.5 h-3.5" /></button>
             {journalDate !== today && (
-              <button onClick={() => setJournalDate(today)} className="text-[10px] font-mono uppercase tracking-wider text-glow hover:text-ink px-2 py-1 rounded-[3px] hover:bg-glow/10 transition">Today</button>
+              <button data-ui="journal-today-button" onClick={() => setJournalDate(today)} className="text-[10px] font-mono uppercase tracking-wider text-glow hover:text-ink px-2 py-1 hover:bg-glow/10 transition">Today</button>
             )}
-            <button onClick={() => setFocusMode((f) => !f)} title={focusMode ? 'Exit focus' : 'Focus mode'} className="w-7 h-7 rounded-[3px] border border-line hover:border-lineglow flex items-center justify-center text-ink2 hover:text-glow transition">
+            <button data-ui="journal-focus-toggle" onClick={() => setFocusMode((f) => !f)} title={focusMode ? 'Exit focus' : 'Focus mode'} className="w-7 h-7 border border-line hover:border-lineglow flex items-center justify-center text-ink2 hover:text-glow transition">
               {focusMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
           </div>
@@ -969,15 +970,16 @@ export default function Dashboard() {
 
         <div className="flex-1 flex overflow-hidden">
           {/* Editor */}
-          <div className={`flex-1 flex flex-col overflow-hidden ${focusMode ? '' : 'lg:border-r border-line'}`}>
-            <div className="px-4 sm:px-6 py-2 border-b border-line flex items-center justify-between shrink-0">
+          <div data-ui="journal-editor-pane" className={`flex-1 flex flex-col overflow-hidden ${focusMode ? '' : 'lg:border-r border-line'}`}>
+            <div data-ui="journal-entry-status-bar" className="px-4 sm:px-6 py-2 border-b border-line flex items-center justify-between shrink-0">
               <span className="label">{formatDateLabel(journalDate)}</span>
-              <span className={`font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-[2px] border ${activeEntry?.content.trim() ? 'text-glow border-glow/30 bg-glow/10' : 'text-muted border-line'}`}>
+              <span className={`font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 border ${activeEntry?.content.trim() ? 'text-glow border-glow/30 bg-glow/10' : 'text-muted border-line'}`}>
                 {activeEntry?.content.trim() ? 'Entry logged' : 'New entry'}
               </span>
             </div>
             <div className={`flex-1 overflow-y-auto custom-scrollbar ${focusMode ? 'flex justify-center' : ''}`}>
               <textarea
+                data-ui="journal-entry-textarea"
                 value={entryContent}
                 onChange={(e) => handleEntryChange(activeGoal!.id, activeSection!.id, journalDate, e.target.value)}
                 placeholder={`Write your ${formatDateLabel(journalDate)} entry for "${activeSection!.title}"…`}
@@ -985,7 +987,7 @@ export default function Dashboard() {
                 className={`w-full h-full min-h-[400px] bg-transparent text-ink placeholder-muted/60 outline-none resize-none leading-[1.9] border-0 focus:ring-0 p-6 ${focusMode ? 'max-w-2xl text-[17px]' : 'text-[15px]'}`}
               />
             </div>
-            <div className="px-4 sm:px-6 py-2.5 border-t border-line flex items-center gap-5 shrink-0 label tabular-nums">
+            <div data-ui="journal-entry-footer" className="px-4 sm:px-6 py-2.5 border-t border-line flex items-center gap-5 shrink-0 label tabular-nums">
               <span>{wordCount(entryContent)} words</span>
               <span>{saveStatus === 'saving' ? 'saving…' : saveStatus === 'error' ? 'save failed — retrying' : 'autosaving'}</span>
               {focusMode && <span className="ml-auto text-glow">ESC · exit focus</span>}
@@ -994,24 +996,24 @@ export default function Dashboard() {
 
           {/* Right column: history / preview (desktop, non-focus) */}
           {!focusMode && (
-            <div className="w-[360px] hidden lg:flex flex-col bg-panel/10 shrink-0">
-              <div className="p-2 border-b border-line flex items-center gap-1 shrink-0">
-                <button onClick={() => setRightPanelMode('history')} className={`flex-1 py-1.5 rounded-[3px] flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-wider transition ${rightPanelMode === 'history' ? 'bg-panel text-glow' : 'text-muted hover:text-ink'}`}>
+            <div data-ui="journal-right-panel" className="w-[360px] hidden lg:flex flex-col bg-panel/10 shrink-0">
+              <div data-ui="journal-right-panel-tabs" className="p-2 border-b border-line flex items-center gap-1 shrink-0">
+                <button data-ui="journal-panel-history-tab" onClick={() => setRightPanelMode('history')} className={`flex-1 py-1.5 flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-wider transition ${rightPanelMode === 'history' ? 'bg-panel text-glow' : 'text-muted hover:text-ink'}`}>
                   <Layers className="w-3.5 h-3.5" /> History ({sortedEntries.length})
                 </button>
-                <button onClick={() => setRightPanelMode('preview')} className={`flex-1 py-1.5 rounded-[3px] flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-wider transition ${rightPanelMode === 'preview' ? 'bg-panel text-glow' : 'text-muted hover:text-ink'}`}>
+                <button data-ui="journal-panel-preview-tab" onClick={() => setRightPanelMode('preview')} className={`flex-1 py-1.5 flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-wider transition ${rightPanelMode === 'preview' ? 'bg-panel text-glow' : 'text-muted hover:text-ink'}`}>
                   <Eye className="w-3.5 h-3.5" /> Preview
                 </button>
               </div>
               {rightPanelMode === 'history' ? (
-                <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
+                <div data-ui="journal-history-list" className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2">
                   {sortedEntries.length === 0 && (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-muted gap-2 py-8">
+                    <div data-ui="journal-history-empty" className="h-full flex flex-col items-center justify-center text-center text-muted gap-2 py-8">
                       <Layers className="w-5 h-5 text-line" /><span className="text-xs">No past entries yet.</span>
                     </div>
                   )}
                   {sortedEntries.map((entry) => (
-                    <button key={entry.date} onClick={() => setJournalDate(entry.date)} className={`w-full text-left p-3 rounded-[3px] border transition ${entry.date === journalDate ? 'bg-glow/[0.06] border-lineglow' : 'bg-panel/40 border-line hover:border-lineglow'}`}>
+                    <button key={entry.date} data-ui={`journal-history-item-${entry.date}`} onClick={() => setJournalDate(entry.date)} className={`w-full text-left p-3 border transition ${entry.date === journalDate ? 'bg-glow/[0.06] border-lineglow' : 'bg-panel/40 border-line hover:border-lineglow'}`}>
                       <div className="flex items-center justify-between mb-1 gap-2">
                         <span className="text-xs font-semibold text-ink truncate font-mono">{hudStamp(entry.date)}</span>
                         <span className="font-mono text-[9px] text-muted shrink-0">{wordCount(entry.content)}w</span>
@@ -1021,9 +1023,9 @@ export default function Dashboard() {
                   ))}
                 </div>
               ) : (
-                <div className="flex-1 p-6 overflow-y-auto custom-scrollbar text-ink2">
+                <div data-ui="journal-preview" className="flex-1 p-6 overflow-y-auto custom-scrollbar text-ink2">
                   {entryContent.trim() ? (
-                    <div className="space-y-1 text-[13px] leading-relaxed">
+                    <div data-ui="journal-preview-content" className="space-y-1 text-[13px] leading-relaxed">
                       {entryContent.split('\n').map((line, idx) => {
                         if (line.startsWith('### ')) return <h4 key={idx} className="text-ink font-bold text-sm border-b border-line pb-1 mt-4">{line.replace('### ', '')}</h4>;
                         if (line.startsWith('## ')) return <h3 key={idx} className="text-ink font-bold text-base mt-5 mb-2">{line.replace('## ', '')}</h3>;
@@ -1035,7 +1037,7 @@ export default function Dashboard() {
                       })}
                     </div>
                   ) : (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-muted gap-2">
+                    <div data-ui="journal-preview-empty" className="h-full flex flex-col items-center justify-center text-center text-muted gap-2">
                       <Eye className="w-5 h-5 text-line" /><span className="text-xs">Empty entry — start typing to preview.</span>
                     </div>
                   )}
@@ -1051,10 +1053,10 @@ export default function Dashboard() {
   // ---- Patterns surface ----
   function renderPatterns() {
     return (
-      <div className="flex-1 overflow-y-auto custom-scrollbar">
+      <div data-ui="patterns-surface" className="flex-1 overflow-y-auto custom-scrollbar">
         <div className="max-w-3xl mx-auto p-4 sm:p-6 lg:p-8">
           {/* Intro */}
-          <div className="border-l-2 border-violet bg-violet/[0.06] rounded-r-[3px] px-4 py-3 mb-6">
+          <div data-ui="patterns-intro" className="border-l-2 border-violet bg-violet/[0.06] px-4 py-3 mb-6">
             <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-violet">Pattern Tracker</div>
             <p className="text-sm text-ink2 mt-1.5 leading-relaxed">
               Log a thought pattern the moment you notice it. When it recurs, log it again — repeats group together and your most frequent traps surface at the top.
@@ -1062,21 +1064,22 @@ export default function Dashboard() {
           </div>
 
           {/* Composer */}
-          <div className="hud rounded-[4px] p-4 mb-4">
+          <div data-ui="patterns-composer" className="hud p-4 mb-4">
             <div className="label mb-2">New pattern</div>
             <textarea
+              data-ui="patterns-new-textarea"
               value={newPatternText}
               onChange={(e) => setNewPatternText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleLogPattern(); }}
               placeholder="e.g. Before sleeping I keep consuming content until I'm burned out, then sleep"
               rows={2}
-              className="w-full bg-void/60 border border-line focus:border-glow/40 rounded-[3px] p-3 text-sm text-ink placeholder-muted/70 outline-none resize-none transition leading-relaxed"
+              className="w-full bg-void/60 border border-line focus:border-glow/40 p-3 text-sm text-ink placeholder-muted/70 outline-none resize-none transition leading-relaxed"
             />
-            <div className="flex flex-wrap gap-1.5 mt-3">
+            <div data-ui="patterns-tag-picker" className="flex flex-wrap gap-1.5 mt-3">
               {SUGGESTED_TAGS.map((t) => {
                 const on = newPatternTags.includes(t);
                 return (
-                  <button key={t} onClick={() => toggleNewTag(t)} className={`text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-[3px] border transition ${on ? 'border-glow/50 text-glow bg-glow/10' : 'border-line text-muted hover:text-ink2'}`}>
+                  <button key={t} data-ui={`patterns-tag-toggle-${t}`} onClick={() => toggleNewTag(t)} className={`chamfer-sm text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 border transition ${on ? 'border-glow/50 text-glow bg-glow/10' : 'border-line text-muted hover:text-ink2'}`}>
                     {on ? '✓ ' : '+ '}{t}
                   </button>
                 );
@@ -1084,7 +1087,7 @@ export default function Dashboard() {
             </div>
             <div className="flex items-center justify-between mt-3 pt-3 border-t border-line">
               <span className="label">{saveIndicatorText()}</span>
-              <button onClick={handleLogPattern} disabled={!newPatternText.trim()} className="text-xs font-mono uppercase tracking-wider bg-glow/10 border border-glow/50 text-glow px-4 py-2 rounded-[3px] flex items-center gap-2 transition hover:bg-glow/20 disabled:opacity-30 disabled:pointer-events-none">
+              <button data-ui="patterns-log-button" onClick={handleLogPattern} disabled={!newPatternText.trim()} className="btn-sys chamfer text-xs font-mono uppercase tracking-wider px-4 py-2 flex items-center gap-2">
                 <Plus className="w-4 h-4" /> Log pattern <span className="hidden sm:inline text-muted normal-case tracking-normal ml-1 flex items-center gap-1"><CornerDownLeft className="w-3 h-3" />⌘</span>
               </button>
             </div>
@@ -1093,7 +1096,7 @@ export default function Dashboard() {
           {/* Recurring traps */}
           {recurring.length > 0 && (
             <>
-              <div className="flex items-center gap-3 mt-8 mb-3">
+              <div data-ui="patterns-recurring-header" className="flex items-center gap-3 mt-8 mb-3">
                 <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-warn">⚠ Recurring traps · {RECURRING_THRESHOLD}+ times</span>
                 <span className="flex-1 h-px bg-line" />
               </div>
@@ -1104,7 +1107,7 @@ export default function Dashboard() {
           {/* Occasional / recently logged */}
           {occasional.length > 0 && (
             <>
-              <div className="flex items-center gap-3 mt-8 mb-3">
+              <div data-ui="patterns-logged-header" className="flex items-center gap-3 mt-8 mb-3">
                 <span className="label">Logged</span>
                 <span className="flex-1 h-px bg-line" />
               </div>
@@ -1113,7 +1116,7 @@ export default function Dashboard() {
           )}
 
           {patterns.length === 0 && (
-            <div className="text-center text-muted flex flex-col items-center gap-3 py-16">
+            <div data-ui="patterns-empty" className="text-center text-muted flex flex-col items-center gap-3 py-16">
               <Radar className="w-8 h-8 text-line" />
               <span className="text-sm">No patterns logged yet.</span>
               <span className="text-xs text-muted max-w-xs">Notice a recurring thought or habit? Write it above — over time the traps you fall into most will rise to the top.</span>
@@ -1121,7 +1124,7 @@ export default function Dashboard() {
           )}
 
           {patterns.length > 0 && sortedPatterns.length === 0 && (
-            <div className="text-center text-muted py-16 text-sm">No patterns with tag “{tagFilter}”.</div>
+            <div data-ui="patterns-no-tag-matches" className="text-center text-muted py-16 text-sm">No patterns with tag “{tagFilter}”.</div>
           )}
         </div>
       </div>
@@ -1143,7 +1146,7 @@ export default function Dashboard() {
     // tiny recency sparkline: last up-to-8 occurrences bucketed as constant-height ticks
     const ticks = p.occurrences.slice(-8);
     return (
-      <div className={`hud rounded-[4px] p-4 mb-2.5 flex gap-4 items-start ${hot ? 'border-warn/40' : ''}`}>
+      <div data-ui={`pattern-card-${p.id}`} className={`hud card-frame-in p-4 mb-2.5 flex gap-4 items-start ${hot ? 'border-warn/40' : ''}`}>
         <div className="text-center shrink-0 min-w-[52px]">
           <div className={`font-mono text-2xl leading-none tabular-nums ${hot ? 'text-warn glow-text' : 'text-glow'}`}>{count}</div>
           <div className="label text-[9px] mt-1.5">{count === 1 ? 'time' : 'times'}</div>
@@ -1152,19 +1155,19 @@ export default function Dashboard() {
           <p className="text-[15px] text-ink leading-snug">{p.text}</p>
           {hot && ticks.length > 1 && (
             <div className="flex items-end gap-[3px] h-5 mt-2.5">
-              {ticks.map((_, i) => <span key={i} className="w-[5px] rounded-[1px] bg-warn/70" style={{ height: `${40 + (i / Math.max(1, ticks.length - 1)) * 60}%` }} />)}
+              {ticks.map((_, i) => <span key={i} className="w-[5px] bg-warn/70" style={{ height: `${40 + (i / Math.max(1, ticks.length - 1)) * 60}%` }} />)}
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2 mt-3">
             {p.tags.map((t) => (
-              <span key={t} className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-[3px] border border-lineglow text-glow bg-glow/[0.06]">{t}</span>
+              <span key={t} className="chamfer-sm font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 border border-mp/40 text-mp bg-mp/[0.08]">{t}</span>
             ))}
             <span className="font-mono text-[10px] text-muted tracking-wide">{first === last ? hudStamp(last) : `${hudStamp(first)} → ${hudStamp(last)}`}</span>
           </div>
         </div>
         <div className="flex flex-col gap-1.5 shrink-0">
-          <button onClick={() => handleNoticedAgain(p.id)} title="Noticed again today" className="text-[10px] font-mono uppercase tracking-wider border border-line hover:border-glow/50 hover:text-glow text-ink2 px-2.5 py-1.5 rounded-[3px] transition whitespace-nowrap">+1</button>
-          <button onClick={() => handleDeletePattern(p.id)} title="Delete" className="text-muted hover:text-hp p-1.5 border border-line hover:border-hp/40 rounded-[3px] transition flex justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
+          <button data-ui={`pattern-noticed-again-${p.id}`} onClick={() => handleNoticedAgain(p.id)} title="Noticed again today" className="btn-sys chamfer-sm text-[10px] font-mono uppercase tracking-wider px-2.5 py-1.5 whitespace-nowrap">+1</button>
+          <button data-ui={`pattern-delete-${p.id}`} onClick={() => handleDeletePattern(p.id)} title="Delete" className="text-muted hover:text-hp p-1.5 border border-line hover:border-hp/40 transition flex justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       </div>
     );

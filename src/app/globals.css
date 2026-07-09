@@ -1,30 +1,48 @@
 @import "tailwindcss";
 
 /* ============================================================
-   Reflect — System HUD
-   A single committed dark world. Glow lives on frames, labels,
-   and numbers; body text stays calm and high-contrast.
+   reflect — System Interface
+   A "Player-Only" HUD: deep charcoal void, neon-cyan system
+   energy, electric-blue data, gold rewards. Glassmorphism +
+   sharp/chamfered geometry. Depth from inner glow, never
+   drop shadow. Every window carries a faint scanline.
    ============================================================ */
 
 @theme inline {
-  --color-void: #05070f;
-  --color-void2: #070a15;
-  --color-panel: #0b1120;
-  --color-panel2: #0e1524;
-  --color-line: #1b2740;
-  --color-lineglow: #274063;
-  --color-glow: #4dd6ff;
-  --color-violet: #8b7bff;
-  --color-ink: #c7d3e8;
-  --color-ink2: #8394b4;
-  --color-muted: #59678a;
-  --color-warn: #ffb454;
-  --color-hp: #ff5a6e;
-  --color-mp: #4d9bff;
+  /* ---- Surfaces (Deep Charcoal void, layered) ---- */
+  --color-void: #0e0e0e;          /* Level 1 base */
+  --color-void2: #131313;         /* background */
+  --color-panel: #201f1f;         /* surface-container */
+  --color-panel2: #2a2a2a;        /* surface-container-high */
+  --color-bright: #3a3939;        /* surface-bright */
 
-  --font-display: var(--font-display), "Bahnschrift", "DIN Alternate", sans-serif;
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* ---- Lines / outlines ---- */
+  --color-line: #2b2b2b;          /* neutral hairline */
+  --color-lineglow: #12484f;      /* active cyan outline */
+
+  /* ---- System energy (Primary — Neon Cyan) ---- */
+  --color-glow: #00e5f0;
+  --color-glow-soft: #7df4ff;
+
+  /* ---- Data (Secondary — Electric Blue) ---- */
+  --color-violet: #7ea8ff;        /* legacy alias, now electric blue */
+  --color-mp: #6aa0ff;
+
+  /* ---- Reward (Tertiary — System Gold) ---- */
+  --color-warn: #ffd546;
+  --color-gold: #ffd546;
+
+  /* ---- Critical (Error — Red) ---- */
+  --color-hp: #ffb4ab;
+
+  /* ---- Text (on-surface) ---- */
+  --color-ink: #e5e2e1;           /* on-surface */
+  --color-ink2: #b9cacb;          /* on-surface-variant */
+  --color-muted: #849495;         /* outline / muted labels */
+
+  --font-display: var(--font-display), "Space Grotesk", "Bahnschrift", sans-serif;
+  --font-sans: var(--font-sans), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
 html {
@@ -32,26 +50,44 @@ html {
 }
 
 body {
-  background-color: #05070f;
-  color: #c7d3e8;
+  background-color: #131313;
+  color: #e5e2e1;
   background-image:
-    radial-gradient(900px 520px at 78% -8%, rgba(77, 214, 255, 0.10), transparent 60%),
-    radial-gradient(760px 520px at 6% 10%, rgba(139, 123, 255, 0.08), transparent 60%);
+    radial-gradient(900px 520px at 78% -8%, rgba(0, 229, 240, 0.09), transparent 60%),
+    radial-gradient(760px 520px at 6% 10%, rgba(126, 168, 255, 0.06), transparent 60%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
+  font-family: var(--font-sans);
 }
 
 ::selection {
-  background: rgba(77, 214, 255, 0.25);
+  background: rgba(0, 229, 240, 0.25);
 }
 
-/* ---- HUD panel primitive: bracketed glowing frame ---- */
+/* ============================================================
+   System Window — glassmorphic panel with scanline + brackets
+   Sharp corners (0 radius), 1px border, inner glow, 5% scanline.
+   ============================================================ */
 .hud {
   position: relative;
-  background: linear-gradient(180deg, var(--color-panel), var(--color-panel2));
+  border-radius: 0;
   border: 1px solid var(--color-line);
-  box-shadow: inset 0 0 0 1px rgba(77, 214, 255, 0.04), 0 24px 60px -30px #000;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.028) 0px,
+      rgba(255, 255, 255, 0.028) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(180deg, rgba(32, 31, 31, 0.62), rgba(19, 19, 19, 0.62));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 229, 240, 0.05),
+    inset 0 0 26px -12px rgba(0, 229, 240, 0.18);
 }
+/* Corner brackets — the HUD signature */
 .hud::before,
 .hud::after {
   content: "";
@@ -74,9 +110,108 @@ body {
   border-right: 2px solid var(--color-glow);
 }
 
+/* ============================================================
+   Shapes — 45° chamfered corners for buttons & status chips
+   ============================================================ */
+.chamfer {
+  clip-path: polygon(
+    8px 0, 100% 0, 100% calc(100% - 8px),
+    calc(100% - 8px) 100%, 0 100%, 0 8px
+  );
+}
+.chamfer-sm {
+  clip-path: polygon(
+    5px 0, 100% 0, 100% calc(100% - 5px),
+    calc(100% - 5px) 100%, 0 100%, 0 5px
+  );
+}
+
+/* ============================================================
+   System Button — 1px cyan border → full cyan fill on hover
+   ============================================================ */
+.btn-sys {
+  border: 1px solid rgba(0, 229, 240, 0.5);
+  color: var(--color-glow);
+  background: rgba(0, 229, 240, 0.06);
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.btn-sys:hover:not(:disabled) {
+  background: var(--color-glow);
+  color: #041416;
+  box-shadow: 0 0 15px rgba(0, 229, 240, 0.6);
+}
+.btn-sys:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* System Button, gold reward variant */
+.btn-gold {
+  border: 1px solid rgba(255, 213, 70, 0.5);
+  color: var(--color-gold);
+  background: rgba(255, 213, 70, 0.06);
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.btn-gold:hover:not(:disabled) {
+  background: var(--color-gold);
+  color: #241c00;
+  box-shadow: 0 0 15px rgba(255, 213, 70, 0.55);
+}
+
+/* ============================================================
+   System Input — minimalist underline; glows on focus
+   Wrap in .input-field to reveal the SYSTEM_INPUT tag on focus.
+   ============================================================ */
+.input-sys {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  border-radius: 0;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.input-sys:focus {
+  outline: none;
+  border-bottom-color: var(--color-glow);
+  box-shadow: 0 1px 0 0 var(--color-glow);
+}
+.input-field {
+  position: relative;
+}
+.input-field:focus-within::after {
+  content: "SYSTEM_INPUT";
+  position: absolute;
+  top: 2px;
+  right: 0;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: var(--color-glow);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* ============================================================
+   Segmented gauge — digital-readout bar (10 blocks)
+   ============================================================ */
+.seg-track {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+}
+.seg-cell {
+  flex: 1;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.06);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.seg-cell.on {
+  background: var(--color-glow);
+  box-shadow: 0 0 6px rgba(0, 229, 240, 0.6);
+}
+
 /* ---- Glow helpers ---- */
 .glow-text {
-  text-shadow: 0 0 10px rgba(77, 214, 255, 0.55);
+  text-shadow: 0 0 10px rgba(0, 229, 240, 0.55);
 }
 .led {
   box-shadow: 0 0 8px var(--color-glow);
@@ -85,7 +220,7 @@ body {
   box-shadow: 0 0 6px var(--color-glow);
 }
 
-/* ---- Uppercase mono label ---- */
+/* ---- Uppercase mono label (label-caps: Geist) ---- */
 .label {
   font-family: var(--font-mono);
   font-size: 10px;
@@ -103,11 +238,11 @@ body {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(77, 214, 255, 0.18);
+  background: rgba(0, 229, 240, 0.18);
   border-radius: 4px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(77, 214, 255, 0.3);
+  background: rgba(0, 229, 240, 0.3);
 }
 
 /* ---- Motion ---- */
@@ -133,6 +268,40 @@ body {
 *:focus-visible {
   outline: 2px solid var(--color-glow);
   outline-offset: 2px;
+}
+
+/* ============================================================
+   Cursor / selection — this is a HUD, not a document.
+   Default to a plain pointer everywhere; only real text-entry
+   fields get the text caret, and only real controls get the
+   hand cursor. Stops clicks on headings/labels from showing a
+   text-select caret or highlighting the copy.
+   ============================================================ */
+body {
+  cursor: default;
+}
+a,
+button,
+[role="button"],
+summary,
+label[for] {
+  cursor: pointer;
+}
+input,
+textarea,
+[contenteditable="true"] {
+  cursor: text;
+  user-select: text;
+}
+h1, h2, h3, h4, h5, h6,
+.label,
+.land-title-char,
+.login-glitch-title,
+nav a,
+button,
+[data-ui$="-cta"],
+[data-ui$="-button"] {
+  user-select: none;
 }
 
 /* ============================================================
@@ -198,9 +367,9 @@ body {
   background: linear-gradient(
     to bottom,
     transparent,
-    rgba(77, 214, 255, 0.06) 45%,
-    rgba(77, 214, 255, 0.12) 50%,
-    rgba(77, 214, 255, 0.06) 55%,
+    rgba(0, 229, 240, 0.06) 45%,
+    rgba(0, 229, 240, 0.12) 50%,
+    rgba(0, 229, 240, 0.06) 55%,
     transparent
   );
   height: 240px;
@@ -208,8 +377,8 @@ body {
 
 .land-grid {
   background-image:
-    linear-gradient(rgba(39, 64, 99, 0.35) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(39, 64, 99, 0.35) 1px, transparent 1px);
+    linear-gradient(rgba(18, 72, 79, 0.4) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(18, 72, 79, 0.4) 1px, transparent 1px);
   background-size: 80px 80px, 80px 80px;
   mask-image: radial-gradient(circle at 50% 40%, #000 0%, transparent 78%);
   -webkit-mask-image: radial-gradient(circle at 50% 40%, #000 0%, transparent 78%);
@@ -235,7 +404,7 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  text-shadow: 0 0 44px rgba(77, 214, 255, 0.35);
+  text-shadow: 0 0 44px rgba(0, 229, 240, 0.35);
 }
 
 .land-caret {
@@ -259,22 +428,90 @@ body {
 }
 
 .land-glass {
-  background: linear-gradient(180deg, rgba(11, 17, 32, 0.72), rgba(14, 21, 36, 0.72));
+  background: linear-gradient(180deg, rgba(32, 31, 31, 0.72), rgba(19, 19, 19, 0.72));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--color-line);
 }
 
-.land-float { animation: land-float 6s ease-in-out infinite; }
+.land-float {
+  animation:
+    land-zoom-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both,
+    land-float 6s ease-in-out 0.6s infinite;
+}
+
+/* PowerPoint-style "Zoom" reveal: card grows in from a small point, corner
+   brackets snapping outward to full size while the card fades/scales up. */
+@keyframes land-zoom-in {
+  0% { opacity: 0; transform: scale(0.4); }
+  60% { opacity: 1; transform: scale(1.035); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.reveal-zoom {
+  transform: scale(0.4);
+  transform-origin: center;
+}
+.reveal-zoom.in {
+  animation: land-zoom-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Square-to-rectangle corner-frame reveal, "target-lock" style: the .hud
+   corner brackets rush outward from a centered square toward the card's
+   true corners, overshoot slightly with a glow flare as they "lock" into
+   place (borrowed from sci-fi HUD reticle / camera-focus lock conventions),
+   then settle. The card's own content fades in right as the lock lands. */
+@keyframes card-frame-tl {
+  0% { top: 50%; left: 50%; margin: -7px 0 0 -7px; opacity: 0; transform: scale(0.5); filter: drop-shadow(0 0 0 rgba(0, 229, 240, 0)); }
+  42% { opacity: 1; transform: scale(0.85); }
+  78% { top: -1px; left: -1px; margin: 0; transform: scale(1.35); filter: drop-shadow(0 0 7px rgba(0, 229, 240, 0.95)); }
+  100% { top: -1px; left: -1px; margin: 0; opacity: 1; transform: scale(1); filter: drop-shadow(0 0 0 rgba(0, 229, 240, 0)); }
+}
+@keyframes card-frame-br {
+  0% { bottom: 50%; right: 50%; margin: 0 -7px -7px 0; opacity: 0; transform: scale(0.5); filter: drop-shadow(0 0 0 rgba(0, 229, 240, 0)); }
+  42% { opacity: 1; transform: scale(0.85); }
+  78% { bottom: -1px; right: -1px; margin: 0; transform: scale(1.35); filter: drop-shadow(0 0 7px rgba(0, 229, 240, 0.95)); }
+  100% { bottom: -1px; right: -1px; margin: 0; opacity: 1; transform: scale(1); filter: drop-shadow(0 0 0 rgba(0, 229, 240, 0)); }
+}
+@keyframes card-frame-flash {
+  0%, 42% { box-shadow: inset 0 0 0 1px rgba(0, 229, 240, 0.05), inset 0 0 26px -12px rgba(0, 229, 240, 0.18); }
+  78% { box-shadow: inset 0 0 0 1px rgba(0, 229, 240, 0.4), inset 0 0 34px -6px rgba(0, 229, 240, 0.6), 0 0 18px rgba(0, 229, 240, 0.32); }
+  100% { box-shadow: inset 0 0 0 1px rgba(0, 229, 240, 0.05), inset 0 0 26px -12px rgba(0, 229, 240, 0.18); }
+}
+/* The panel itself still does the "game board" zoom-in (grows from a small
+   point like a Deus Ex / Cyberpunk 2077 -style menu panel materializing),
+   timed to finish exactly as the corner brackets lock into place. */
+@keyframes card-frame-panel-in {
+  0% { opacity: 0; transform: scale(0.45); }
+  50% { opacity: 0.35; }
+  78% { opacity: 1; transform: scale(1.035); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.card-frame-in::before {
+  animation: card-frame-tl 0.95s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.card-frame-in::after {
+  animation: card-frame-br 0.95s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.card-frame-in {
+  transform-origin: center;
+  animation:
+    card-frame-panel-in 0.95s cubic-bezier(0.22, 0.61, 0.36, 1) both,
+    card-frame-flash 0.95s ease-out both;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .land-title-char,
   .reveal,
   .reveal.in,
+  .reveal-zoom,
+  .reveal-zoom.in,
   .land-bar,
   .land-float,
   .land-sheen { animation: none !important; opacity: 1 !important; transform: none !important; }
   .reveal { opacity: 1 !important; }
+  .card-frame-in,
+  .card-frame-in::before,
+  .card-frame-in::after { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; box-shadow: inset 0 0 0 1px rgba(0, 229, 240, 0.05), inset 0 0 26px -12px rgba(0, 229, 240, 0.18) !important; }
 }
 
 /* ============================================================
@@ -323,4 +560,71 @@ body {
   .levelup-pop,
   .levelup-shake,
   .xp-toast-in { animation: none !important; opacity: 1 !important; transform: none !important; }
+}
+
+/* ============================================================
+   Login — glitchy dimension-hop (Spider-Verse-style) intro
+   Comic halftone + RGB-split title + stray scanline bars that
+   "tear" across the frame like a dropped inter-dimensional feed.
+   ============================================================ */
+
+.login-halftone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: radial-gradient(rgba(0, 229, 240, 0.18) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+  mask-image: radial-gradient(circle at 50% 35%, #000 0%, transparent 72%);
+  -webkit-mask-image: radial-gradient(circle at 50% 35%, #000 0%, transparent 72%);
+}
+
+@keyframes glitch-anim-1 {
+  0%, 92%, 100% { clip-path: inset(0 0 0 0); transform: translate(0, 0); opacity: 0; }
+  93% { clip-path: inset(10% 0 70% 0); transform: translate(-3px, 1px); opacity: 0.85; }
+  95% { clip-path: inset(60% 0 5% 0); transform: translate(3px, -1px); opacity: 0.85; }
+  97% { clip-path: inset(30% 0 40% 0); transform: translate(-2px, 0); opacity: 0.7; }
+}
+@keyframes glitch-anim-2 {
+  0%, 91%, 100% { clip-path: inset(0 0 0 0); transform: translate(0, 0); opacity: 0; }
+  92% { clip-path: inset(70% 0 5% 0); transform: translate(3px, -1px); opacity: 0.85; }
+  94.5% { clip-path: inset(5% 0 65% 0); transform: translate(-3px, 1px); opacity: 0.85; }
+  97.5% { clip-path: inset(45% 0 20% 0); transform: translate(2px, 0); opacity: 0.7; }
+}
+.login-glitch-title {
+  position: relative;
+  display: inline-block;
+}
+.login-glitch-title::before,
+.login-glitch-title::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.login-glitch-title::before {
+  color: #ff2079;
+  mix-blend-mode: screen;
+  animation: glitch-anim-1 4.2s infinite;
+}
+.login-glitch-title::after {
+  color: #00e5f0;
+  mix-blend-mode: screen;
+  animation: glitch-anim-2 4.2s infinite;
+}
+
+@keyframes glitch-flicker-kf {
+  0%, 96%, 100% { filter: none; }
+  97% { filter: brightness(1.6) saturate(1.4); }
+  98% { filter: brightness(0.7) contrast(1.3); }
+  99% { filter: brightness(1.3) hue-rotate(6deg); }
+}
+.login-glitch-flicker {
+  animation: glitch-flicker-kf 4.2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-glitch-flicker,
+  .login-glitch-title::before,
+  .login-glitch-title::after { animation: none !important; opacity: 0 !important; }
 }

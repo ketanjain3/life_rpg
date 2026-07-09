@@ -10,12 +10,12 @@ export interface RankDef {
 }
 
 export const RANKS: RankDef[] = [
-  { label: 'E', min: 1, max: 9, color: '#8a94ad', glow: 'rgba(138,148,173,0.55)', title: 'Awakened Novice' },
+  { label: 'E', min: 1, max: 9, color: '#849495', glow: 'rgba(132,148,149,0.55)', title: 'Awakened Novice' },
   { label: 'D', min: 10, max: 19, color: '#5fe38a', glow: 'rgba(95,227,138,0.55)', title: 'Steady Hunter' },
-  { label: 'C', min: 20, max: 29, color: '#4dd6ff', glow: 'rgba(77,214,255,0.55)', title: 'Pattern Tracker' },
-  { label: 'B', min: 30, max: 39, color: '#8b7bff', glow: 'rgba(139,123,255,0.55)', title: 'Mind Cartographer' },
-  { label: 'A', min: 40, max: 49, color: '#ffb454', glow: 'rgba(255,180,84,0.55)', title: 'Self-Aware Ascendant' },
-  { label: 'S', min: 50, max: Infinity, color: '#ff5a6e', glow: 'rgba(255,90,110,0.6)', title: 'Shadow Monarch of the Mind' },
+  { label: 'C', min: 20, max: 29, color: '#00e5f0', glow: 'rgba(0,229,240,0.55)', title: 'Pattern Tracker' },
+  { label: 'B', min: 30, max: 39, color: '#7ea8ff', glow: 'rgba(126,168,255,0.55)', title: 'Mind Cartographer' },
+  { label: 'A', min: 40, max: 49, color: '#ffd546', glow: 'rgba(255,213,70,0.55)', title: 'Self-Aware Ascendant' },
+  { label: 'S', min: 50, max: Infinity, color: '#ffb4ab', glow: 'rgba(255,180,171,0.6)', title: 'Shadow Monarch of the Mind' },
 ];
 
 export function rankForLevel(level: number): RankDef {

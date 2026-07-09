@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
-import { Oswald, Geist, Geist_Mono } from "next/font/google";
+import { Space_Grotesk, Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-// Condensed uppercase display face for the HUD headers.
-const display = Oswald({
+// Geometric display face for HUD headers & rank displays.
+const display = Space_Grotesk({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
 
-const sans = Geist({
+// Body / system logs.
+const sans = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
 });
 
+// Technical labels, stat counters, data points.
 const mono = Geist_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Reflect — System",
+  title: "reflect — System Interface",
   description: "A journal and thought-pattern tracker.",
 };
 
@@ -32,7 +34,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full dark">
       <body
-        className={`${display.variable} ${sans.variable} ${mono.variable} font-sans min-h-screen bg-void text-ink antialiased`}
+        className={`${display.variable} ${sans.variable} ${mono.variable} font-sans min-h-screen bg-void2 text-ink antialiased`}
       >
         {children}
       </body>

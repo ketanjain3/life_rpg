@@ -89,7 +89,7 @@ function Constellation() {
           const dist = Math.hypot(dx, dy);
           if (dist < 130) {
             const alpha = (1 - dist / 130) * 0.5;
-            ctx!.strokeStyle = `rgba(77, 214, 255, ${alpha * 0.5})`;
+            ctx!.strokeStyle = `rgba(0, 229, 240, ${alpha * 0.5})`;
             ctx!.lineWidth = 0.6;
             ctx!.beginPath();
             ctx!.moveTo(a.x + ox, a.y + oy);
@@ -102,7 +102,7 @@ function Constellation() {
       // nodes
       for (const p of pts) {
         const near = Math.hypot(p.x - mouse.x, p.y - mouse.y) < 140;
-        const col = p.hue === 194 ? '77, 214, 255' : '139, 123, 255';
+        const col = p.hue === 194 ? '0, 229, 240' : '126, 168, 255';
         ctx!.beginPath();
         ctx!.arc(p.x + ox, p.y + oy, near ? p.r * 1.8 : p.r, 0, Math.PI * 2);
         ctx!.fillStyle = `rgba(${col}, ${near ? 0.95 : 0.6})`;
@@ -233,12 +233,12 @@ export default function Landing() {
   const wordmark = 'REFLECT'.split('');
 
   return (
-    <div className="relative min-h-screen bg-void text-ink overflow-x-hidden">
+    <div data-ui="landing-page" className="relative min-h-screen bg-void text-ink overflow-x-hidden">
       {/* ====== Sticky HUD nav ====== */}
-      <header className="fixed top-0 inset-x-0 z-50 border-b border-line/70 bg-void/60 backdrop-blur-md">
+      <header data-ui="landing-nav" className="fixed top-0 inset-x-0 z-50 border-b border-line/70 bg-void/60 backdrop-blur-md">
         <div className="max-w-6xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-[3px] border border-glow/70 flex items-center justify-center text-glow led">
+            <div className="chamfer-sm w-7 h-7 border border-glow/70 flex items-center justify-center text-glow led">
               <BookText className="w-3.5 h-3.5" />
             </div>
             <span className="font-display text-base font-semibold tracking-[0.14em] uppercase">
@@ -251,8 +251,9 @@ export default function Landing() {
             <a href="#surface" className="hover:text-glow transition">Surface</a>
           </nav>
           <button
+            data-ui="landing-nav-enter"
             onClick={enter}
-            className="text-[11px] font-mono uppercase tracking-[0.16em] border border-glow/50 text-glow bg-glow/10 hover:bg-glow/20 px-4 py-1.5 rounded-[3px] transition flex items-center gap-2"
+            className="btn-sys chamfer-sm text-[11px] font-mono uppercase tracking-[0.16em] px-4 py-1.5 flex items-center gap-2"
           >
             {hasSession ? 'Open app' : 'Enter'} <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -260,7 +261,7 @@ export default function Landing() {
       </header>
 
       {/* ====== HERO ====== */}
-      <section className="relative min-h-screen flex flex-col items-center justify-center px-4 pt-14 overflow-hidden">
+      <section data-ui="landing-hero" className="relative min-h-screen flex flex-col items-center justify-center px-4 pt-14 overflow-hidden">
         {/* motion layers */}
         <Constellation />
         <div className="absolute inset-0 land-grid pointer-events-none" style={{ animation: 'land-grid-drift 22s linear infinite' }} aria-hidden />
@@ -318,15 +319,17 @@ export default function Landing() {
             style={{ animation: 'land-fade-up 0.8s ease 1.15s both' }}
           >
             <button
+              data-ui="landing-hero-cta"
               onClick={enter}
-              className="group flex items-center gap-2.5 bg-glow/15 border border-glow/60 hover:bg-glow/25 text-glow font-mono text-xs uppercase tracking-[0.18em] px-7 py-3.5 rounded-[3px] transition led"
+              className="btn-sys chamfer group flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.18em] px-7 py-3.5 led"
             >
               {hasSession ? 'Continue reflecting' : 'Begin the log'}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
             <a
+              data-ui="landing-hero-secondary"
               href="#write"
-              className="flex items-center gap-2 border border-line hover:border-lineglow text-ink2 hover:text-ink font-mono text-xs uppercase tracking-[0.18em] px-6 py-3.5 rounded-[3px] transition"
+              className="chamfer flex items-center gap-2 border border-line hover:border-lineglow text-ink2 hover:text-ink font-mono text-xs uppercase tracking-[0.18em] px-6 py-3.5 transition"
             >
               See how it works
             </a>
@@ -345,7 +348,7 @@ export default function Landing() {
       </section>
 
       {/* ====== THE PROBLEM ====== */}
-      <section id="problem" className="relative py-28 sm:py-36 px-4">
+      <section data-ui="landing-problem" id="problem" className="relative py-28 sm:py-36 px-4">
         <div className="max-w-3xl mx-auto text-center">
           <Reveal>
             <div className="label mb-5 text-glow">Prologue</div>
@@ -371,9 +374,9 @@ export default function Landing() {
               <svg viewBox="0 0 400 200" className="w-full h-full">
                 <defs>
                   <linearGradient id="loopg" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stopColor="#4dd6ff" stopOpacity="0.1" />
-                    <stop offset="0.5" stopColor="#4dd6ff" stopOpacity="0.9" />
-                    <stop offset="1" stopColor="#8b7bff" stopOpacity="0.1" />
+                    <stop offset="0" stopColor="#00e5f0" stopOpacity="0.1" />
+                    <stop offset="0.5" stopColor="#00e5f0" stopOpacity="0.9" />
+                    <stop offset="1" stopColor="#7ea8ff" stopOpacity="0.1" />
                   </linearGradient>
                 </defs>
                 <ellipse
@@ -393,7 +396,7 @@ export default function Landing() {
                   const y = 100 + Math.sin(ang) * 70;
                   return (
                     <g key={t}>
-                      <circle cx={x} cy={y} r="5" fill="#4dd6ff" opacity="0.9" />
+                      <circle cx={x} cy={y} r="5" fill="#00e5f0" opacity="0.9" />
                       <text
                         x={x}
                         y={y - 12}
@@ -447,7 +450,7 @@ export default function Landing() {
       />
 
       {/* ====== FEATURE GRID ====== */}
-      <section className="relative py-24 px-4">
+      <section data-ui="landing-features" className="relative py-24 px-4">
         <div className="max-w-5xl mx-auto">
           <Reveal>
             <div className="text-center mb-14">
@@ -466,9 +469,9 @@ export default function Landing() {
               { icon: <Sparkles />, t: 'Recency sparklines', d: 'See at a glance whether a trap is heating up or fading.' },
               { icon: <Shield />, t: 'Yours alone', d: 'A private, single-world dark HUD made for honest writing.' },
             ].map((f, i) => (
-              <Reveal key={f.t} delay={i * 70}>
-                <div className="hud rounded-[4px] p-5 h-full hover:border-lineglow transition group">
-                  <div className="w-9 h-9 rounded-[3px] border border-glow/40 text-glow flex items-center justify-center mb-4 group-hover:led transition">
+              <Reveal key={f.t} delay={i * 70} className="reveal-zoom">
+                <div data-ui={`landing-feature-${f.t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`} className="hud p-5 h-full hover:border-lineglow transition group">
+                  <div className="chamfer-sm w-9 h-9 border border-glow/40 text-glow flex items-center justify-center mb-4 group-hover:led transition">
                     {React.cloneElement(f.icon, { className: 'w-4 h-4' })}
                   </div>
                   <h3 className="font-display text-lg font-semibold uppercase tracking-wide text-ink">{f.t}</h3>
@@ -481,7 +484,7 @@ export default function Landing() {
       </section>
 
       {/* ====== FINAL CTA ====== */}
-      <section className="relative py-28 px-4 overflow-hidden">
+      <section data-ui="landing-final-cta" className="relative py-28 px-4 overflow-hidden">
         <div className="absolute inset-0 land-grid opacity-40 pointer-events-none" aria-hidden />
         <div
           className="absolute inset-0 pointer-events-none"
@@ -489,8 +492,8 @@ export default function Landing() {
           aria-hidden
         />
         <Reveal className="relative max-w-2xl mx-auto text-center">
-          <div className="hud rounded-[6px] px-6 sm:px-12 py-14">
-            <div className="w-12 h-12 mx-auto rounded-[4px] border border-glow/70 flex items-center justify-center text-glow led mb-6">
+          <div className="hud px-6 sm:px-12 py-14">
+            <div className="chamfer w-12 h-12 mx-auto border border-glow/70 flex items-center justify-center text-glow led mb-6">
               <BookText className="w-6 h-6" />
             </div>
             <h2 className="font-display text-3xl sm:text-5xl font-semibold uppercase tracking-tight leading-tight">
@@ -501,8 +504,9 @@ export default function Landing() {
               your own mind.
             </p>
             <button
+              data-ui="landing-final-cta-button"
               onClick={enter}
-              className="group mt-9 inline-flex items-center gap-2.5 bg-glow/15 border border-glow/60 hover:bg-glow/25 text-glow font-mono text-xs uppercase tracking-[0.18em] px-8 py-4 rounded-[3px] transition led"
+              className="btn-sys chamfer group mt-9 inline-flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.18em] px-8 py-4 led"
             >
               {hasSession ? 'Open Reflect' : 'Enter Reflect'}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -515,7 +519,7 @@ export default function Landing() {
       </section>
 
       {/* ====== FOOTER ====== */}
-      <footer className="border-t border-line py-8 px-4">
+      <footer data-ui="landing-footer" className="border-t border-line py-8 px-4">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-ink2">
             <BookText className="w-4 h-4 text-glow" />
@@ -555,7 +559,7 @@ function StorySection({
   flip?: boolean;
 }) {
   return (
-    <section id={id} className="relative py-20 sm:py-28 px-4 scroll-mt-16">
+    <section data-ui={`landing-story-${id}`} id={id} className="relative py-20 sm:py-28 px-4 scroll-mt-16">
       <div
         className={`max-w-5xl mx-auto grid lg:grid-cols-2 gap-10 lg:gap-16 items-center ${
           flip ? 'lg:[&>*:first-child]:order-2' : ''
@@ -564,7 +568,7 @@ function StorySection({
         <Reveal>
           <div>
             <div className="flex items-center gap-2.5 mb-5">
-              <span className="w-8 h-8 rounded-[3px] border border-glow/50 text-glow flex items-center justify-center">
+              <span className="chamfer-sm w-8 h-8 border border-glow/50 text-glow flex items-center justify-center">
                 {icon}
               </span>
               <span className="label text-glow">{chapter}</span>
@@ -596,7 +600,7 @@ function StorySection({
 --------------------------------------------------------------- */
 function MockFrame({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="hud rounded-[6px] overflow-hidden">
+    <div data-ui={`landing-mock-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`} className="hud overflow-hidden">
       <div className="h-9 border-b border-line flex items-center gap-2 px-3.5 bg-panel/40">
         <span className="w-2 h-2 rounded-full bg-hp/60" />
         <span className="w-2 h-2 rounded-full bg-warn/60" />
@@ -620,7 +624,7 @@ function WriteMock() {
           ].map((g) => (
             <div
               key={g.t}
-              className={`flex items-center gap-1.5 px-2 py-1.5 rounded-[3px] border text-[9px] font-mono uppercase tracking-wider ${
+              className={`flex items-center gap-1.5 px-2 py-1.5 border text-[9px] font-mono uppercase tracking-wider ${
                 g.on ? 'border-lineglow text-glow bg-glow/[0.06]' : 'border-transparent text-muted'
               }`}
             >
@@ -632,7 +636,7 @@ function WriteMock() {
         <div className="flex-1 min-w-0 border-l border-line pl-3">
           <div className="flex items-center justify-between mb-2">
             <span className="label text-[9px]">2026.07.07 · TUE</span>
-            <span className="font-mono text-[8px] text-glow border border-glow/30 bg-glow/10 px-1.5 py-0.5 rounded-[2px] uppercase">
+            <span className="font-mono text-[8px] text-glow border border-glow/30 bg-glow/10 px-1.5 py-0.5 uppercase">
               Autosaving
             </span>
           </div>
@@ -678,7 +682,7 @@ function NoticeMock() {
   return (
     <MockFrame label="Patterns · Capture">
       <div className="space-y-3">
-        <div className="bg-void/60 border border-line rounded-[3px] p-3">
+        <div className="bg-void/60 border border-line p-3">
           <div className="label text-[9px] mb-1.5">New pattern</div>
           <p className="text-[11px] text-ink leading-relaxed">
             Before sleeping I keep scrolling until I&rsquo;m burned out, then can&rsquo;t sleep.
@@ -687,7 +691,7 @@ function NoticeMock() {
             {['Late night', 'Avoidance'].map((t) => (
               <span
                 key={t}
-                className="font-mono text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] border border-glow/50 text-glow bg-glow/10"
+                className="font-mono text-[8px] uppercase tracking-wider px-1.5 py-0.5 border border-glow/50 text-glow bg-glow/10"
               >
                 ✓ {t}
               </span>
@@ -695,7 +699,7 @@ function NoticeMock() {
           </div>
         </div>
         <div className="flex justify-end">
-          <span className="font-mono text-[9px] uppercase tracking-wider bg-glow/10 border border-glow/50 text-glow px-3 py-1.5 rounded-[3px] inline-flex items-center gap-1.5 pulse">
+          <span className="font-mono text-[9px] uppercase tracking-wider bg-glow/10 border border-glow/50 text-glow px-3 py-1.5 inline-flex items-center gap-1.5 pulse">
             + Log pattern
           </span>
         </div>
@@ -716,7 +720,7 @@ function SurfaceMock() {
         ].map((p, i) => (
           <div
             key={p.t}
-            className={`hud rounded-[3px] p-2.5 flex gap-3 items-center ${p.hot ? 'border-warn/40' : ''}`}
+            className={`hud p-2.5 flex gap-3 items-center ${p.hot ? 'border-warn/40' : ''}`}
           >
             <div className="text-center shrink-0 w-8">
               <div className={`font-mono text-lg leading-none ${p.hot ? 'text-warn glow-text' : 'text-glow'}`}>
@@ -731,14 +735,14 @@ function SurfaceMock() {
                   {bars.slice(0, 6 - i).map((hgt, bi) => (
                     <span
                       key={bi}
-                      className="w-[4px] rounded-[1px] bg-warn/70 land-bar"
+                      className="w-[4px] bg-warn/70 land-bar"
                       style={{ height: `${hgt}%`, animationDelay: `${bi * 90}ms` }}
                     />
                   ))}
                 </div>
               )}
             </div>
-            <span className="font-mono text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] border border-lineglow text-glow bg-glow/[0.06] shrink-0">
+            <span className="font-mono text-[8px] uppercase tracking-wider px-1.5 py-0.5 border border-lineglow text-glow bg-glow/[0.06] shrink-0">
               {p.tags[0]}
             </span>
           </div>

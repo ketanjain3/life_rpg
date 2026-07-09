@@ -20,13 +20,14 @@ export function LevelUpOverlay({
   }, [onDone]);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
+    <div data-ui="levelup-overlay" className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none">
       <div
         className="absolute inset-0 levelup-flash"
         style={{ background: `radial-gradient(circle at 50% 50%, ${rank.glow}, transparent 70%)` }}
       />
       <div
-        className="relative hud rounded-[6px] px-10 py-8 text-center levelup-pop"
+        data-ui="levelup-card"
+        className="relative hud px-10 py-8 text-center levelup-pop"
         style={{ boxShadow: `0 0 80px -6px ${rank.glow}` }}
       >
         <div className="label text-glow tracking-[0.3em] mb-3">『 System 』</div>
