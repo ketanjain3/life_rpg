@@ -360,6 +360,44 @@ button,
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ---- Blue Lock pentagon centerpiece ---- */
+@keyframes bluelock-rotate {
+  to { transform: rotate(360deg); }
+}
+.bluelock-ring-a {
+  animation: bluelock-rotate 60s linear infinite;
+}
+.bluelock-ring-b {
+  animation: bluelock-rotate 40s linear infinite reverse;
+}
+@keyframes bluelock-pulse-kf {
+  0%, 100% { opacity: 0.25; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(1.03); }
+}
+.bluelock-pulse {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: bluelock-pulse-kf 4.5s ease-in-out infinite;
+}
+.bluelock-glow {
+  filter: drop-shadow(0 0 26px rgba(0, 229, 240, 0.22)) drop-shadow(0 0 60px rgba(126, 168, 255, 0.14));
+}
+@keyframes puzzle-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.puzzle-float {
+  animation-name: puzzle-bob;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bluelock-ring-a,
+  .bluelock-ring-b,
+  .bluelock-pulse,
+  .puzzle-float { animation: none !important; }
+}
+
 .land-scanline {
   position: absolute;
   inset: 0;

@@ -14,6 +14,7 @@ import {
   Zap,
   Layers,
   ChevronDown,
+  Puzzle as PuzzleIcon,
 } from 'lucide-react';
 import { getMockUser } from '@/lib/auth';
 
@@ -147,6 +148,129 @@ function Constellation() {
   return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" aria-hidden />;
 }
 
+/* ---------------------------------------------------------------
+   Brand mark — a pentagon "lock" with a puzzle-tab notch and a
+   glowing core, echoing the hero centerpiece at monogram scale.
+--------------------------------------------------------------- */
+function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
+      <path
+        d="M12 2 L21.5 8.9 L17.9 20.1 H6.1 L2.5 8.9 Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="20.1" r="2.3" fill="currentColor" />
+      <circle cx="12" cy="11.6" r="1.7" fill="currentColor" opacity="0.85" />
+    </svg>
+  );
+}
+
+/* ---------------------------------------------------------------
+   Blue Lock centerpiece — a locked pentagon of counter-rotating
+   rings at the heart of the hero, echoing the "egoist" prison
+   pentagon: layered geometry, a glowing core, and vertex nodes
+   that read like a targeting reticle. Pure SVG, no assets.
+--------------------------------------------------------------- */
+function pentagonPoints(r: number, cx = 200, cy = 200) {
+  return Array.from({ length: 5 }, (_, i) => {
+    const ang = ((360 / 5) * i - 90) * (Math.PI / 180);
+    return `${cx + r * Math.cos(ang)},${cy + r * Math.sin(ang)}`;
+  }).join(' ');
+}
+
+function BlueLockPentagon() {
+  const outerR = 168;
+  const midR = 128;
+  const innerR = 88;
+
+  return (
+    <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden>
+      <svg viewBox="0 0 400 400" className="bluelock-glow w-[104vw] sm:w-[78vw] max-w-[620px] aspect-square">
+        <defs>
+          <radialGradient id="bl-core" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#7ea8ff" stopOpacity="0.5" />
+            <stop offset="60%" stopColor="#00e5f0" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#00e5f0" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        <circle cx="200" cy="200" r="120" fill="url(#bl-core)" />
+
+        {/* outer ring — slow clockwise */}
+        <g className="bluelock-ring-a" style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}>
+          <polygon points={pentagonPoints(outerR)} fill="none" stroke="#7ea8ff" strokeWidth="1" opacity="0.55" />
+          {Array.from({ length: 5 }).map((_, i) => {
+            const ang = ((360 / 5) * i - 90) * (Math.PI / 180);
+            const x = 200 + outerR * Math.cos(ang);
+            const y = 200 + outerR * Math.sin(ang);
+            return <circle key={i} cx={x} cy={y} r="3.2" fill="#7ea8ff" className="dot-glow" />;
+          })}
+        </g>
+
+        {/* mid ring — slow counter-clockwise, the "lock" layer */}
+        <g className="bluelock-ring-b" style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}>
+          <polygon points={pentagonPoints(midR)} fill="none" stroke="#00e5f0" strokeWidth="1.6" opacity="0.75" />
+          {Array.from({ length: 5 }).map((_, i) => {
+            const ang = ((360 / 5) * i - 90 + 36) * (Math.PI / 180);
+            const x = 200 + midR * Math.cos(ang);
+            const y = 200 + midR * Math.sin(ang);
+            return <circle key={i} cx={x} cy={y} r="2.4" fill="#00e5f0" opacity="0.9" />;
+          })}
+        </g>
+
+        {/* inner ring — static, pulsing */}
+        <polygon
+          points={pentagonPoints(innerR)}
+          fill="none"
+          stroke="#00e5f0"
+          strokeWidth="1"
+          opacity="0.4"
+          className="bluelock-pulse"
+        />
+
+        {/* spokes tying the rings to the core, like a lock's tumblers */}
+        {Array.from({ length: 5 }).map((_, i) => {
+          const ang = ((360 / 5) * i - 90) * (Math.PI / 180);
+          const x1 = 200 + innerR * Math.cos(ang);
+          const y1 = 200 + innerR * Math.sin(ang);
+          const x2 = 200 + 40 * Math.cos(ang);
+          const y2 = 200 + 40 * Math.sin(ang);
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#7ea8ff" strokeWidth="0.6" opacity="0.3" />;
+        })}
+      </svg>
+    </div>
+  );
+}
+
+/* Scattered puzzle-piece accents drifting around the pentagon —
+   the "traps" and "patterns" of the app, literalized as puzzle
+   pieces still finding where they lock in. */
+function PuzzleFloaters() {
+  const pieces = [
+    { top: '16%', left: '8%', size: 30, rot: -18, delay: 0, dur: 7.5 },
+    { top: '66%', left: '11%', size: 22, rot: 22, delay: 0.6, dur: 8.5 },
+    { top: '22%', left: '88%', size: 26, rot: 14, delay: 0.3, dur: 7 },
+    { top: '70%', left: '86%', size: 20, rot: -28, delay: 0.9, dur: 9 },
+    { top: '44%', left: '3%', size: 16, rot: 40, delay: 1.2, dur: 6.5 },
+    { top: '40%', left: '95%', size: 18, rot: -12, delay: 0.4, dur: 8 },
+  ];
+  return (
+    <div className="absolute inset-0 pointer-events-none" aria-hidden>
+      {pieces.map((p, i) => (
+        <div key={i} className="absolute" style={{ top: p.top, left: p.left, transform: `rotate(${p.rot}deg)` }}>
+          <PuzzleIcon
+            className="puzzle-float text-glow/35"
+            style={{ width: p.size, height: p.size, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s` }}
+            strokeWidth={1.2}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /* Reveal-on-scroll wrapper. Adds `.in` when the element enters view. */
 function Reveal({
   children,
@@ -239,7 +363,7 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="chamfer-sm w-7 h-7 border border-glow/70 flex items-center justify-center text-glow led">
-              <BookText className="w-3.5 h-3.5" />
+              <LogoMark className="w-3.5 h-3.5" />
             </div>
             <span className="font-display text-base font-semibold tracking-[0.14em] uppercase">
               <span className="text-glow glow-text">RE</span>FLECT
@@ -264,8 +388,10 @@ export default function Landing() {
       <section data-ui="landing-hero" className="relative min-h-screen flex flex-col items-center justify-center px-4 pt-14 overflow-hidden">
         {/* motion layers */}
         <Constellation />
+        <BlueLockPentagon />
         <div className="absolute inset-0 land-grid pointer-events-none" style={{ animation: 'land-grid-drift 22s linear infinite' }} aria-hidden />
         <div className="land-scanline" style={{ animation: 'land-scan 7s ease-in-out infinite' }} aria-hidden />
+        <PuzzleFloaters />
         {/* vignette so text stays legible over the field */}
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(60% 60% at 50% 45%, transparent, rgba(5,7,15,0.72) 100%)' }} aria-hidden />
 
@@ -494,7 +620,7 @@ export default function Landing() {
         <Reveal className="relative max-w-2xl mx-auto text-center">
           <div className="hud px-6 sm:px-12 py-14">
             <div className="chamfer w-12 h-12 mx-auto border border-glow/70 flex items-center justify-center text-glow led mb-6">
-              <BookText className="w-6 h-6" />
+              <LogoMark className="w-6 h-6" />
             </div>
             <h2 className="font-display text-3xl sm:text-5xl font-semibold uppercase tracking-tight leading-tight">
               Start the log today.
@@ -522,7 +648,7 @@ export default function Landing() {
       <footer data-ui="landing-footer" className="border-t border-line py-8 px-4">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-ink2">
-            <BookText className="w-4 h-4 text-glow" />
+            <LogoMark className="w-4 h-4 text-glow" />
             <span className="font-display text-sm font-semibold uppercase tracking-[0.14em]">
               <span className="text-glow">RE</span>FLECT
             </span>
