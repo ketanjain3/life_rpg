@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readPatternStore, writePatternStore } from '@/lib/patterns';
+import { userEmailFromRequest } from '@/lib/userData';
 
-export async function GET() {
+function unauthenticated() {
+  return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
+}
+
+export async function GET(req: NextRequest) {
   try {
-    const store = await readPatternStore();
+    const user = userEmailFromRequest(req);
+    if (!user) return unauthenticated();
+
+    const store = await readPatternStore(user);
     return NextResponse.json({ success: true, store });
   } catch (error) {
     console.error('Error reading patterns:', error);
@@ -14,6 +22,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const user = userEmailFromRequest(req);
+    if (!user) return unauthenticated();
+
     const body = await req.json();
     const { store } = body;
 
@@ -24,7 +35,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await writePatternStore(store);
+    await writePatternStore(user, store);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error saving patterns:', error);

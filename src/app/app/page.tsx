@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Save,
   Search,
@@ -20,23 +21,25 @@ import {
   Target,
   Layers,
   LogOut,
-  UserCircle,
   BookText,
   Radar,
   Maximize2,
   Minimize2,
   Trash2,
   CornerDownLeft,
+  LayoutDashboard,
 } from 'lucide-react';
 import { JournalStore, Goal, JournalSection, JournalEntry } from '@/lib/journal';
 import { Pattern, PatternStore } from '@/lib/patterns';
 import { getMockUser, clearMockUser, MockUser } from '@/lib/auth';
+import { apiFetch } from '@/lib/api';
 import { LevelInfo, computeLevel, rankForLevel } from '@/lib/gamification';
 import { RankBadge } from '@/components/RankBadge';
 import { StatusWindow } from '@/components/StatusWindow';
 import { LevelUpOverlay } from '@/components/LevelUpOverlay';
 import { XpToastStack, XpToastItem } from '@/components/XpToastStack';
 import { DailyQuests, QuestItem } from '@/components/DailyQuests';
+import { UserChip } from '@/components/UserChip';
 
 const SUGGESTED_TAGS = [
   'Avoidance',
@@ -194,7 +197,7 @@ export default function Dashboard() {
 
   const claimReward = async (rewardKey: string, xp: number, label: string) => {
     try {
-      const res = await fetch('/api/gamification', {
+      const res = await apiFetch('/api/gamification', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rewardKey, xp }),
@@ -224,7 +227,7 @@ export default function Dashboard() {
     async function loadData() {
       try {
         setIsLoading(true);
-        const resJournal = await fetch('/api/journal');
+        const resJournal = await apiFetch('/api/journal');
         const dataJournal = await resJournal.json();
         if (dataJournal.success) {
           setStore(dataJournal.store);
@@ -237,11 +240,11 @@ export default function Dashboard() {
           }
         }
 
-        const resPatterns = await fetch('/api/patterns');
+        const resPatterns = await apiFetch('/api/patterns');
         const dataPatterns = await resPatterns.json();
         if (dataPatterns.success) setPatterns(dataPatterns.store.patterns);
 
-        const resGami = await fetch('/api/gamification');
+        const resGami = await apiFetch('/api/gamification');
         const dataGami = await resGami.json();
         if (dataGami.success) setLevelInfo(dataGami.level);
       } catch (err) {
@@ -258,7 +261,7 @@ export default function Dashboard() {
   const persistStore = async (updatedStore: JournalStore, autoBackup = true) => {
     setSaveStatus('saving');
     try {
-      const res = await fetch('/api/journal', {
+      const res = await apiFetch('/api/journal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ store: updatedStore, createBackupFlag: autoBackup }),
@@ -305,7 +308,7 @@ export default function Dashboard() {
     if (!store) return;
     setSaveStatus('saving');
     try {
-      const res = await fetch('/api/journal', {
+      const res = await apiFetch('/api/journal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ store, createBackupFlag: true }),
@@ -330,13 +333,13 @@ export default function Dashboard() {
     setIsLoading(true);
     try {
       if (store) {
-        await fetch('/api/journal', {
+        await apiFetch('/api/journal', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ store, createBackupFlag: true }),
         });
       }
-      const restoreRes = await fetch('/api/journal/restore', {
+      const restoreRes = await apiFetch('/api/journal/restore', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ backupFile }),
@@ -463,7 +466,7 @@ export default function Dashboard() {
     setPatterns(updated);
     setPatternSave('saving');
     try {
-      const res = await fetch('/api/patterns', {
+      const res = await apiFetch('/api/patterns', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ store: { patterns: updated } as PatternStore }),
@@ -674,13 +677,14 @@ export default function Dashboard() {
               </div>
             )}
 
+            <Link data-ui="app-topbar-dashboard" href="/dashboard" title="Command deck" className="text-[11px] font-mono tracking-wider uppercase border border-line hover:border-lineglow text-ink2 hover:text-ink px-3 py-1.5 flex items-center gap-2 transition">
+              <LayoutDashboard className="w-3.5 h-3.5" /> <span className="hidden lg:inline">Deck</span>
+            </Link>
+
             <RankBadge levelInfo={levelInfo} onClick={() => setShowStatus(true)} />
 
             <div data-ui="app-topbar-user" className="flex items-center gap-2 pl-3 border-l border-line">
-              <div className="hidden sm:flex items-center gap-1.5 text-xs text-ink2" title={user?.email}>
-                <UserCircle className="w-4 h-4 text-muted" />
-                <span className="font-medium max-w-[120px] truncate">{user?.name}</span>
-              </div>
+              {user && <UserChip user={user} />}
               <button data-ui="app-topbar-logout" onClick={handleLogout} title="Log out" className="text-ink2 border border-line hover:border-hp/40 hover:text-hp px-2.5 py-1.5 transition">
                 <LogOut className="w-3.5 h-3.5" />
               </button>

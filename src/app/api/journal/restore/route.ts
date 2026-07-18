@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readBackup, writeStore } from '@/lib/journal';
+import { userEmailFromRequest } from '@/lib/userData';
 
 export async function POST(req: NextRequest) {
   try {
+    const user = userEmailFromRequest(req);
+    if (!user) {
+      return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
+    }
+
     const body = await req.json();
     const { backupFile } = body;
 
@@ -13,8 +19,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const store = await readBackup(backupFile);
-    await writeStore(store);
+    const store = await readBackup(user, backupFile);
+    await writeStore(user, store);
 
     return NextResponse.json({
       success: true,

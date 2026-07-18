@@ -1,5 +1,8 @@
 import fs from 'fs/promises';
 import path from 'path';
+import type { GoalSystem, Actionable, Track } from './actionables';
+import { normalizeTracks, isDefaultOnlyTracks } from './actionables';
+import { resolveUserDir } from './userData';
 
 export interface JournalEntry {
   date: string; // YYYY-MM-DD
@@ -17,6 +20,12 @@ export interface Goal {
   id: string;
   title: string;
   sections: JournalSection[];
+  /** Heuristics/system diagnosis captured during onboarding. */
+  system?: GoalSystem;
+  /** Sub-areas of the goal, each holding its own actionables. */
+  tracks?: Track[];
+  /** @deprecated Legacy flat list — lifted into a default track on read. */
+  actionables?: Actionable[];
 }
 
 export interface JournalStore {
@@ -28,11 +37,16 @@ export interface HabitLog {
   completed: string[]; // list of completed habit IDs
 }
 
-const DATA_DIR = path.join(process.cwd(), '..');
-const STORE_PATH = path.join(DATA_DIR, 'journal_data.json');
-const LEGACY_TXT_PATH = path.join(DATA_DIR, 'self_reflection_journal.txt');
-const BACKUP_DIR = path.join(DATA_DIR, '.journal_backups');
-const HISTORY_PATH = path.join(DATA_DIR, 'journal_history.json');
+// All journal data is per-user: <repo>/users/<email-slug>/…
+async function storePath(user: string): Promise<string> {
+  return path.join(await resolveUserDir(user), 'journal_data.json');
+}
+async function backupDir(user: string): Promise<string> {
+  return path.join(await resolveUserDir(user), '.journal_backups');
+}
+async function historyPath(user: string): Promise<string> {
+  return path.join(await resolveUserDir(user), 'journal_history.json');
+}
 
 export function slugify(title: string): string {
   const base = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -54,44 +68,6 @@ function isNotFoundError(err: unknown): boolean {
   return typeof err === 'object' && err !== null && (err as NodeJS.ErrnoException).code === 'ENOENT';
 }
 
-function todayStr(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-// One-time parser for the legacy flat "title:-\ncontent" text file, used only for migration.
-function parseLegacyTxt(text: string): { id: string; title: string; content: string }[] {
-  const lines = text.split(/\r?\n/);
-  const sections: { id: string; title: string; content: string }[] = [];
-  let current: { id: string; title: string; content: string } | null = null;
-  let contentLines: string[] = [];
-  const headerRegex = /^\s*([^:\n]+?)\s*:-\s*$/;
-  const ids = new Set<string>();
-
-  for (const line of lines) {
-    const match = line.match(headerRegex);
-    if (match) {
-      if (current) {
-        current.content = contentLines.join('\n').trim();
-        sections.push(current);
-      }
-      const title = match[1].trim();
-      current = { id: uniqueId(slugify(title), ids), title, content: '' };
-      contentLines = [];
-    } else if (current) {
-      contentLines.push(line);
-    } else if (line.trim() !== '') {
-      current = { id: uniqueId('intro', ids), title: 'Introduction', content: '' };
-      contentLines.push(line);
-    }
-  }
-  if (current) {
-    current.content = contentLines.join('\n').trim();
-    sections.push(current);
-  }
-  return sections;
-}
-
 async function fileExists(p: string): Promise<boolean> {
   try {
     await fs.access(p);
@@ -101,70 +77,80 @@ async function fileExists(p: string): Promise<boolean> {
   }
 }
 
-async function migrateFromLegacyTxt(): Promise<JournalStore> {
-  if (!(await fileExists(LEGACY_TXT_PATH))) {
-    return { goals: [{ id: 'general', title: 'General', sections: [] }] };
+export async function storeExists(user: string): Promise<boolean> {
+  return fileExists(await storePath(user));
+}
+
+/**
+ * Mirror a goal's tracks into its journal sections so each track has its own
+ * place to write. Renamed tracks rename their section; removed tracks leave
+ * their section (and entries) untouched. Default-only goals stay as-is.
+ */
+function syncTrackSections(sections: JournalSection[], tracks: Track[]): JournalSection[] {
+  if (isDefaultOnlyTracks(tracks)) return sections;
+  const next = [...sections];
+  for (const t of tracks) {
+    const sectionId = `track-${t.id}`;
+    const idx = next.findIndex((s) => s.id === sectionId);
+    if (idx >= 0) next[idx] = { ...next[idx], title: t.title };
+    else next.push({ id: sectionId, title: t.title, entries: [] });
   }
+  return next;
+}
 
-  const legacyText = await fs.readFile(LEGACY_TXT_PATH, 'utf-8');
-  const legacySections = parseLegacyTxt(legacyText);
-  const today = todayStr();
-  const nowIso = new Date().toISOString();
-
-  const sections: JournalSection[] = legacySections.map((sec) => ({
-    id: sec.id,
-    title: sec.title,
-    entries: sec.content ? [{ date: today, content: sec.content, updatedAt: nowIso }] : [],
-  }));
-
+/**
+ * Normalize goals on read: lift legacy flat `actionables` into `tracks`, and
+ * keep journal sections in sync with tracks. The healed shape persists on the
+ * next full-store write.
+ */
+function migrateStoreShape(store: JournalStore): JournalStore {
   return {
-    goals: [
-      {
-        id: 'general',
-        title: 'General',
-        sections,
-      },
-    ],
+    ...store,
+    goals: store.goals.map((g) => {
+      const tracks = normalizeTracks(g);
+      const { actionables: _legacy, ...rest } = g;
+      return { ...rest, tracks, sections: syncTrackSections(g.sections, tracks) };
+    }),
   };
 }
 
-export async function storeExists(): Promise<boolean> {
-  return fileExists(STORE_PATH);
-}
-
-export async function readStore(): Promise<JournalStore> {
+export async function readStore(user: string): Promise<JournalStore> {
   try {
-    const raw = await fs.readFile(STORE_PATH, 'utf-8');
+    const raw = await fs.readFile(await storePath(user), 'utf-8');
     const parsed = JSON.parse(raw);
-    if (parsed && Array.isArray(parsed.goals)) return parsed as JournalStore;
+    if (parsed && Array.isArray(parsed.goals)) return migrateStoreShape(parsed as JournalStore);
     throw new Error('Malformed journal store');
   } catch (error) {
     if (isNotFoundError(error)) {
-      const migrated = await migrateFromLegacyTxt();
-      await writeStore(migrated);
-      return migrated;
+      // Brand-new user: empty store → onboarding will populate it.
+      const empty: JournalStore = { goals: [] };
+      await writeStore(user, empty);
+      return empty;
     }
     throw error;
   }
 }
 
-export async function writeStore(store: JournalStore): Promise<void> {
-  await fs.mkdir(path.dirname(STORE_PATH), { recursive: true });
-  await fs.writeFile(STORE_PATH, JSON.stringify(store, null, 2), 'utf-8');
+export async function writeStore(user: string, store: JournalStore): Promise<void> {
+  const p = await storePath(user);
+  await fs.mkdir(path.dirname(p), { recursive: true });
+  await fs.writeFile(p, JSON.stringify(store, null, 2), 'utf-8');
 }
 
-export async function createBackup(store: JournalStore): Promise<string> {
-  await fs.mkdir(BACKUP_DIR, { recursive: true });
+export async function createBackup(user: string, store: JournalStore): Promise<string> {
+  const dir = await backupDir(user);
+  await fs.mkdir(dir, { recursive: true });
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
   const backupFileName = `journal-backup-${timestamp}.json`;
-  await fs.writeFile(path.join(BACKUP_DIR, backupFileName), JSON.stringify(store, null, 2), 'utf-8');
+  await fs.writeFile(path.join(dir, backupFileName), JSON.stringify(store, null, 2), 'utf-8');
   return backupFileName;
 }
 
-export async function getBackupsList(): Promise<string[]> {
+export async function getBackupsList(user: string): Promise<string[]> {
   try {
-    await fs.mkdir(BACKUP_DIR, { recursive: true });
-    const files = await fs.readdir(BACKUP_DIR);
+    const dir = await backupDir(user);
+    await fs.mkdir(dir, { recursive: true });
+    const files = await fs.readdir(dir);
     return files
       .filter((f) => f.startsWith('journal-backup-') && f.endsWith('.json'))
       .sort()
@@ -174,22 +160,23 @@ export async function getBackupsList(): Promise<string[]> {
   }
 }
 
-export async function readBackup(fileName: string): Promise<JournalStore> {
+export async function readBackup(user: string, fileName: string): Promise<JournalStore> {
   const safeName = path.basename(fileName);
-  const raw = await fs.readFile(path.join(BACKUP_DIR, safeName), 'utf-8');
-  return JSON.parse(raw) as JournalStore;
+  const raw = await fs.readFile(path.join(await backupDir(user), safeName), 'utf-8');
+  return migrateStoreShape(JSON.parse(raw) as JournalStore);
 }
 
-export async function readHistoryFile(): Promise<HabitLog[]> {
+export async function readHistoryFile(user: string): Promise<HabitLog[]> {
   try {
-    const data = await fs.readFile(HISTORY_PATH, 'utf-8');
+    const data = await fs.readFile(await historyPath(user), 'utf-8');
     return JSON.parse(data) as HabitLog[];
   } catch {
     return [];
   }
 }
 
-export async function writeHistoryFile(history: HabitLog[]): Promise<void> {
-  await fs.mkdir(path.dirname(HISTORY_PATH), { recursive: true });
-  await fs.writeFile(HISTORY_PATH, JSON.stringify(history, null, 2), 'utf-8');
+export async function writeHistoryFile(user: string, history: HabitLog[]): Promise<void> {
+  const p = await historyPath(user);
+  await fs.mkdir(path.dirname(p), { recursive: true });
+  await fs.writeFile(p, JSON.stringify(history, null, 2), 'utf-8');
 }

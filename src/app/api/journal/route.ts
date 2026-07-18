@@ -6,12 +6,20 @@ import {
   getBackupsList,
   storeExists,
 } from '@/lib/journal';
+import { userEmailFromRequest } from '@/lib/userData';
 
-export async function GET() {
+function unauthenticated() {
+  return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
+}
+
+export async function GET(req: NextRequest) {
   try {
-    const existedBefore = await storeExists();
-    const store = await readStore();
-    const backups = await getBackupsList();
+    const user = userEmailFromRequest(req);
+    if (!user) return unauthenticated();
+
+    const existedBefore = await storeExists(user);
+    const store = await readStore(user);
+    const backups = await getBackupsList(user);
 
     return NextResponse.json({
       success: true,
@@ -28,6 +36,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const user = userEmailFromRequest(req);
+    if (!user) return unauthenticated();
+
     const body = await req.json();
     const { store, createBackupFlag } = body;
 
@@ -38,14 +49,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await writeStore(store);
+    await writeStore(user, store);
 
     let backupName = '';
     if (createBackupFlag !== false) {
-      backupName = await createBackup(store);
+      backupName = await createBackup(user, store);
     }
 
-    const backups = await getBackupsList();
+    const backups = await getBackupsList(user);
 
     return NextResponse.json({
       success: true,

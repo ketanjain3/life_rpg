@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readHistoryFile, writeHistoryFile } from '@/lib/journal';
+import { userEmailFromRequest } from '@/lib/userData';
 
-export async function GET() {
+function unauthenticated() {
+  return NextResponse.json({ success: false, error: 'Not authenticated' }, { status: 401 });
+}
+
+export async function GET(req: NextRequest) {
   try {
-    const history = await readHistoryFile();
+    const user = userEmailFromRequest(req);
+    if (!user) return unauthenticated();
+
+    const history = await readHistoryFile(user);
     return NextResponse.json({
       success: true,
       history,
@@ -17,6 +25,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const user = userEmailFromRequest(req);
+    if (!user) return unauthenticated();
+
     const body = await req.json();
     const { history } = body;
 
@@ -27,7 +38,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await writeHistoryFile(history);
+    await writeHistoryFile(user, history);
 
     return NextResponse.json({
       success: true,

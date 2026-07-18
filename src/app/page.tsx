@@ -353,7 +353,7 @@ export default function Landing() {
     setHasSession(!!getMockUser());
   }, []);
 
-  const enter = () => router.push(hasSession ? '/app' : '/login');
+  const enter = () => router.push(hasSession ? '/dashboard' : '/login');
   const wordmark = 'REFLECT'.split('');
 
   return (

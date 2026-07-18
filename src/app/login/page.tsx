@@ -23,7 +23,7 @@ export default function LoginPage() {
     setTimeout(() => {
       const name = email.split('@')[0] || 'Reflector';
       setMockUser({ name, email: email.trim() });
-      router.push('/app');
+      router.push('/dashboard');
     }, 500);
   };
 
