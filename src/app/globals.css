@@ -553,6 +553,74 @@ button,
 }
 
 /* ============================================================
+   Goal headline — "load the target" decode sequence
+   A segmented bar fills while the title decodes from scrambled
+   glyphs; a cyan scanline sweeps the frame; the title flares as
+   it locks. Used on the onboarding SYSTEM / ACTIONABLES steps.
+   ============================================================ */
+
+/* One-shot cyan sweep down the heading block while it resolves. */
+@keyframes goal-scan-kf {
+  0% { transform: translateY(-130%); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(130%); opacity: 0; }
+}
+.goal-scan {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  height: 42%;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(0, 229, 240, 0.16) 50%,
+    transparent
+  );
+  animation: goal-scan-kf 0.95s ease-in-out;
+}
+
+/* Decoding text sits in a mono-ish tabular rhythm so scrambled glyphs
+   don't reflow the line as they settle. */
+.goal-decode {
+  font-variant-ligatures: none;
+  transition: color 0.25s ease;
+}
+/* Lock flare: brief white-hot glow that decays as the target settles. */
+@keyframes goal-lock-flare-kf {
+  0% { text-shadow: 0 0 26px rgba(0, 229, 240, 0.95), 0 0 8px rgba(255, 255, 255, 0.9); }
+  100% { text-shadow: 0 0 10px rgba(0, 229, 240, 0.55); }
+}
+.goal-decode-locked { animation: goal-lock-flare-kf 0.5s ease-out; }
+
+/* Blinking block caret trailing the still-decoding title. */
+@keyframes goal-caret-kf {
+  0%, 45% { opacity: 1; }
+  50%, 95% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.goal-caret {
+  display: inline-block;
+  width: 0.55ch;
+  height: 1em;
+  margin-left: 0.1ch;
+  vertical-align: -0.12em;
+  background: var(--color-glow);
+  box-shadow: 0 0 8px var(--color-glow);
+  animation: goal-caret-kf 0.8s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-scan,
+  .goal-decode-locked,
+  .goal-caret { animation: none !important; }
+  .goal-scan,
+  .goal-caret { display: none !important; }
+}
+
+/* ============================================================
    Hunter System — level-up flash, XP toasts
    ============================================================ */
 

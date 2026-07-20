@@ -13,7 +13,6 @@ import {
   ChevronLeft,
   Plus,
   RefreshCw,
-  Eye,
   Edit3,
   X,
   FileText,
@@ -30,6 +29,7 @@ import {
   LayoutDashboard,
 } from 'lucide-react';
 import { JournalStore, Goal, JournalSection, JournalEntry } from '@/lib/journal';
+import { normalizeTracks, isDefaultOnlyTracks, type Track } from '@/lib/actionables';
 import { Pattern, PatternStore } from '@/lib/patterns';
 import { getMockUser, clearMockUser, MockUser } from '@/lib/auth';
 import { apiFetch } from '@/lib/api';
@@ -89,9 +89,41 @@ function countStoreWords(store: JournalStore | null): number {
   return total;
 }
 
+// Flatten every non-empty entry across all goals/sections into one chronological
+// text blob — the Summary panel's contents.
+function buildJournalSummary(store: JournalStore | null): string {
+  if (!store) return '';
+  interface Row { date: string; goal: string; section: string; content: string }
+  const rows: Row[] = [];
+  store.goals.forEach((g) =>
+    g.sections.forEach((s) =>
+      s.entries.forEach((e) => {
+        if (e.content.trim()) {
+          rows.push({ date: e.date, goal: g.title, section: displaySectionTitle(g, s), content: e.content.trim() });
+        }
+      })
+    )
+  );
+  rows.sort((a, b) => b.date.localeCompare(a.date));
+  return rows
+    .map((r) => `${hudStamp(r.date)} · ${r.goal} / ${r.section}\n\n${r.content}`)
+    .join('\n\n' + '─'.repeat(32) + '\n\n');
+}
+
 function formatDateLabel(dateStr: string): string {
   const d = new Date(dateStr + 'T00:00:00');
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// A track's journal section stores the track name as its title, which repeats the
+// track header everywhere it's shown. When journaling, the useful label is the
+// actionable(s) the track is about — so surface those instead, falling back to
+// the section (track) title when a track has no actionables yet.
+function displaySectionTitle(goal: Goal, section: JournalSection): string {
+  if (!section.id.startsWith('track-')) return section.title;
+  const track = normalizeTracks(goal).find((t) => `track-${t.id}` === section.id);
+  const titles = track?.actionables.map((a) => a.title.trim()).filter(Boolean) ?? [];
+  return titles.length > 0 ? titles.join(' · ') : section.title;
 }
 
 // 2026.07.06 · MON
@@ -174,11 +206,12 @@ export default function Dashboard() {
   const [activeGoalId, setActiveGoalId] = useState<string>('');
   const [activeSectionId, setActiveSectionId] = useState<string>('');
   const [expandedGoals, setExpandedGoals] = useState<Record<string, boolean>>({});
+  const [expandedTracks, setExpandedTracks] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [backupStatus, setBackupStatus] = useState<string>('');
   const [showBackups, setShowBackups] = useState(false);
   const [journalDate, setJournalDate] = useState<string>(() => todayISO());
-  const [rightPanelMode, setRightPanelMode] = useState<'history' | 'preview'>('history');
+  const [rightPanelMode, setRightPanelMode] = useState<'history' | 'summary'>('history');
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Patterns state
@@ -424,6 +457,33 @@ export default function Dashboard() {
     const goal = store.goals.find((g) => g.id === goalId);
     const section = goal?.sections.find((s) => s.id === sectionId);
     if (!goal || !section) return;
+
+    // Track sections display the track's actionable title(s), not `section.title`
+    // (see displaySectionTitle). When such a section maps to a single actionable,
+    // rename that actionable so the edit affects what's actually shown.
+    const track = normalizeTracks(goal).find((t) => `track-${t.id}` === sectionId);
+    const soleActionable = track && track.actionables.length === 1 ? track.actionables[0] : null;
+    if (track && soleActionable) {
+      const title = window.prompt('Rename action item:', soleActionable.title);
+      if (!title || !title.trim() || title.trim() === soleActionable.title) return;
+      const renameActionable = (t: Track): Track =>
+        t.id !== track.id ? t : { ...t, actionables: t.actionables.map((a) => (a.id === soleActionable.id ? { ...a, title: title.trim() } : a)) };
+      const updated: JournalStore = {
+        goals: store.goals.map((g) => {
+          if (g.id !== goalId) return g;
+          // Update whichever storage the track lives in (modern `tracks` or legacy flat `actionables`).
+          if (g.tracks && g.tracks.length > 0) return { ...g, tracks: g.tracks.map(renameActionable) };
+          if (g.actionables && g.actionables.length > 0) {
+            return { ...g, actionables: g.actionables.map((a) => (a.id === soleActionable.id ? { ...a, title: title.trim() } : a)) };
+          }
+          return g;
+        }),
+      };
+      setStore(updated);
+      persistStore(updated, true);
+      return;
+    }
+
     const title = window.prompt('Rename section:', section.title);
     if (!title || !title.trim() || title.trim() === section.title) return;
     const updated: JournalStore = {
@@ -572,9 +632,14 @@ export default function Dashboard() {
 
   const activeGoal = store?.goals.find((g) => g.id === activeGoalId);
   const activeSection = activeGoal?.sections.find((s) => s.id === activeSectionId);
+  // When the open section belongs to a track, surface that track in the breadcrumb.
+  const activeTrack = activeGoal && activeSectionId.startsWith('track-')
+    ? normalizeTracks(activeGoal).find((t) => `track-${t.id}` === activeSectionId) ?? null
+    : null;
   const activeEntry = activeSection?.entries.find((e) => e.date === journalDate);
   const entryContent = activeEntry?.content ?? '';
   const sortedEntries = activeSection ? [...activeSection.entries].sort((a, b) => b.date.localeCompare(a.date)) : [];
+  const journalSummary = useMemo(() => buildJournalSummary(store), [store]);
 
   const searchResults: SearchResult[] = useMemo(() => {
     if (!store || !searchQuery.trim()) return [];
@@ -586,7 +651,7 @@ export default function Dashboard() {
         const matchingEntry = s.entries.find((e) => e.content.toLowerCase().includes(q));
         if (titleMatch || matchingEntry) {
           results.push({
-            goalId: g.id, goalTitle: g.title, sectionId: s.id, sectionTitle: s.title,
+            goalId: g.id, goalTitle: g.title, sectionId: s.id, sectionTitle: displaySectionTitle(g, s),
             snippet: matchingEntry ? matchingEntry.content.replace(/\s+/g, ' ').trim().slice(0, 140) : '',
           });
         }
@@ -626,6 +691,26 @@ export default function Dashboard() {
   }
 
   const today = todayISO();
+
+  // A single section row in the journal tree — reused for goal-level sections
+  // (e.g. Daily Log) and for the log section nested under each track.
+  const renderSectionRow = (goal: Goal, sec: JournalSection) => {
+    const isActive = goal.id === activeGoalId && sec.id === activeSectionId;
+    const hasToday = sec.entries.some((e) => e.date === today && e.content.trim());
+    return (
+      <button key={sec.id} data-ui={`journal-section-${sec.id}`} onClick={() => handleSelectSection(goal.id, sec.id)} className={`group/sec w-full text-left px-2.5 py-2 flex items-center justify-between gap-2 transition border ${isActive ? 'bg-glow/[0.06] border-lineglow text-ink' : 'border-transparent hover:bg-panel/50 text-ink2 hover:text-ink'}`}>
+        <span className="flex items-center gap-1.5 min-w-0">
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasToday ? 'bg-glow dot-glow' : 'bg-line'}`} title={hasToday ? 'Logged today' : 'No entry today'} />
+          <span className="text-xs font-medium truncate">{displaySectionTitle(goal, sec)}</span>
+        </span>
+        <span className="flex items-center gap-1.5 shrink-0">
+          <span className="font-mono text-[9px] text-muted">{sec.entries.length}</span>
+          <Edit3 data-ui={`journal-section-rename-${sec.id}`} onClick={(e) => { e.stopPropagation(); handleRenameSection(goal.id, sec.id); }} className="w-3 h-3 text-muted hover:text-ink opacity-0 group-hover/sec:opacity-100 transition" />
+          <X data-ui={`journal-section-delete-${sec.id}`} onClick={(e) => { e.stopPropagation(); handleDeleteSection(goal.id, sec.id); }} className="w-3 h-3 text-muted hover:text-hp opacity-0 group-hover/sec:opacity-100 transition" />
+        </span>
+      </button>
+    );
+  };
 
   const saveIndicator = (status: typeof saveStatus, savedLabel: string) => {
     if (status === 'saving') return (
@@ -761,6 +846,13 @@ export default function Dashboard() {
 
                       {store?.goals.map((goal) => {
                         const expanded = expandedGoals[goal.id] !== false;
+                        const tracks = normalizeTracks(goal);
+                        const showTracks = !isDefaultOnlyTracks(tracks);
+                        const trackSectionIds = showTracks
+                          ? new Set(tracks.map((t) => `track-${t.id}`))
+                          : new Set<string>();
+                        // Sections not owned by a track (Daily Log, ad-hoc sections) sit at goal level.
+                        const goalLevelSections = goal.sections.filter((s) => !trackSectionIds.has(s.id));
                         return (
                           <div key={goal.id} data-ui={`journal-goal-${goal.id}`} className="space-y-0.5">
                             <div className="group flex items-center gap-1.5 px-2 py-1.5 hover:bg-panel/60 transition">
@@ -769,7 +861,7 @@ export default function Dashboard() {
                               </button>
                               <Target className="w-3.5 h-3.5 text-glow/70 shrink-0" />
                               <span className="flex-1 text-xs font-semibold text-ink truncate">{goal.title}</span>
-                              <span className="font-mono text-[9px] text-muted shrink-0">{goal.sections.length}</span>
+                              <span className="font-mono text-[9px] text-muted shrink-0">{showTracks ? `${tracks.length}t` : goal.sections.length}</span>
                               <div className="hidden group-hover:flex items-center gap-1 shrink-0">
                                 <button data-ui={`journal-goal-rename-${goal.id}`} onClick={() => handleRenameGoal(goal.id)} title="Rename" className="text-muted hover:text-ink p-0.5"><Edit3 className="w-3 h-3" /></button>
                                 <button data-ui={`journal-goal-delete-${goal.id}`} onClick={() => handleDeleteGoal(goal.id)} title="Delete" className="text-muted hover:text-hp p-0.5"><X className="w-3 h-3" /></button>
@@ -778,23 +870,35 @@ export default function Dashboard() {
 
                             {expanded && (
                               <div className="ml-4 pl-3 border-l border-line space-y-0.5">
-                                {goal.sections.map((sec) => {
-                                  const isActive = goal.id === activeGoalId && sec.id === activeSectionId;
-                                  const hasToday = sec.entries.some((e) => e.date === today && e.content.trim());
+                                {/* Goal-level sections (Daily Log, etc.) */}
+                                {goalLevelSections.map((sec) => renderSectionRow(goal, sec))}
+
+                                {/* Tracks → each track's log section */}
+                                {showTracks && tracks.map((track) => {
+                                  const trackKey = `${goal.id}:${track.id}`;
+                                  const trackExpanded = expandedTracks[trackKey] !== false;
+                                  const trackSection = goal.sections.find((s) => s.id === `track-${track.id}`);
                                   return (
-                                    <button key={sec.id} data-ui={`journal-section-${sec.id}`} onClick={() => handleSelectSection(goal.id, sec.id)} className={`group/sec w-full text-left px-2.5 py-2 flex items-center justify-between gap-2 transition border ${isActive ? 'bg-glow/[0.06] border-lineglow text-ink' : 'border-transparent hover:bg-panel/50 text-ink2 hover:text-ink'}`}>
-                                      <span className="flex items-center gap-1.5 min-w-0">
-                                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasToday ? 'bg-glow dot-glow' : 'bg-line'}`} title={hasToday ? 'Logged today' : 'No entry today'} />
-                                        <span className="text-xs font-medium truncate">{sec.title}</span>
-                                      </span>
-                                      <span className="flex items-center gap-1.5 shrink-0">
-                                        <span className="font-mono text-[9px] text-muted">{sec.entries.length}</span>
-                                        <Edit3 data-ui={`journal-section-rename-${sec.id}`} onClick={(e) => { e.stopPropagation(); handleRenameSection(goal.id, sec.id); }} className="w-3 h-3 text-muted hover:text-ink opacity-0 group-hover/sec:opacity-100 transition" />
-                                        <X data-ui={`journal-section-delete-${sec.id}`} onClick={(e) => { e.stopPropagation(); handleDeleteSection(goal.id, sec.id); }} className="w-3 h-3 text-muted hover:text-hp opacity-0 group-hover/sec:opacity-100 transition" />
-                                      </span>
-                                    </button>
+                                    <div key={track.id} data-ui={`journal-track-${goal.id}-${track.id}`} className="space-y-0.5">
+                                      <button data-ui={`journal-track-toggle-${goal.id}-${track.id}`} onClick={() => setExpandedTracks((p) => ({ ...p, [trackKey]: !trackExpanded }))} className="w-full group/tr flex items-center gap-1.5 px-2 py-1.5 hover:bg-panel/40 transition">
+                                        <ChevronRight className={`w-3 h-3 text-muted shrink-0 transition-transform ${trackExpanded ? 'rotate-90' : ''}`} />
+                                        <Layers className="w-3 h-3 text-mp/70 shrink-0" />
+                                        <span data-ui={`journal-track-title-${goal.id}-${track.id}`} className="flex-1 text-left text-[11px] font-mono uppercase tracking-wider text-ink2 truncate">{track.title}</span>
+                                        <span className="font-mono text-[9px] text-muted shrink-0">{track.actionables.length}</span>
+                                      </button>
+                                      {trackExpanded && (
+                                        <div className="ml-4 pl-3 border-l border-line/60 space-y-0.5">
+                                          {trackSection ? (
+                                            renderSectionRow(goal, trackSection)
+                                          ) : (
+                                            <div className="px-2.5 py-1.5 text-[10px] text-muted italic">No log section yet</div>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
                                   );
                                 })}
+
                                 <button data-ui={`journal-add-section-${goal.id}`} onClick={() => handleAddSection(goal.id)} className="w-full text-left px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-muted hover:text-glow hover:bg-panel/50 flex items-center gap-1.5 transition">
                                   <Plus className="w-3 h-3" /> New section
                                 </button>
@@ -955,7 +1059,9 @@ export default function Dashboard() {
           <div className="flex items-center gap-2 min-w-0">
             <FileText className="w-4 h-4 text-glow shrink-0" />
             <span data-ui="journal-editor-title" className="text-xs font-semibold text-ink truncate">
-              {activeGoal.title} <span className="text-muted">/</span> {activeSection.title}
+              {activeGoal.title}
+              {activeTrack && (<><span className="text-muted"> / </span><span className="text-mp">{activeTrack.title}</span></>)}
+              <span className="text-muted"> / </span>{displaySectionTitle(activeGoal, activeSection)}
             </span>
           </div>
           <div data-ui="journal-date-controls" className="flex items-center gap-1.5 shrink-0">
@@ -986,7 +1092,7 @@ export default function Dashboard() {
                 data-ui="journal-entry-textarea"
                 value={entryContent}
                 onChange={(e) => handleEntryChange(activeGoal!.id, activeSection!.id, journalDate, e.target.value)}
-                placeholder={`Write your ${formatDateLabel(journalDate)} entry for "${activeSection!.title}"…`}
+                placeholder={`Write your ${formatDateLabel(journalDate)} entry for "${displaySectionTitle(activeGoal!, activeSection!)}"…`}
                 autoFocus={focusMode}
                 className={`w-full h-full min-h-[400px] bg-transparent text-ink placeholder-muted/60 outline-none resize-none leading-[1.9] border-0 focus:ring-0 p-6 ${focusMode ? 'max-w-2xl text-[17px]' : 'text-[15px]'}`}
               />
@@ -1005,8 +1111,8 @@ export default function Dashboard() {
                 <button data-ui="journal-panel-history-tab" onClick={() => setRightPanelMode('history')} className={`flex-1 py-1.5 flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-wider transition ${rightPanelMode === 'history' ? 'bg-panel text-glow' : 'text-muted hover:text-ink'}`}>
                   <Layers className="w-3.5 h-3.5" /> History ({sortedEntries.length})
                 </button>
-                <button data-ui="journal-panel-preview-tab" onClick={() => setRightPanelMode('preview')} className={`flex-1 py-1.5 flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-wider transition ${rightPanelMode === 'preview' ? 'bg-panel text-glow' : 'text-muted hover:text-ink'}`}>
-                  <Eye className="w-3.5 h-3.5" /> Preview
+                <button data-ui="journal-panel-summary-tab" onClick={() => setRightPanelMode('summary')} className={`flex-1 py-1.5 flex items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-wider transition ${rightPanelMode === 'summary' ? 'bg-panel text-glow' : 'text-muted hover:text-ink'}`}>
+                  <FileText className="w-3.5 h-3.5" /> Summary
                 </button>
               </div>
               {rightPanelMode === 'history' ? (
@@ -1027,22 +1133,12 @@ export default function Dashboard() {
                   ))}
                 </div>
               ) : (
-                <div data-ui="journal-preview" className="flex-1 p-6 overflow-y-auto custom-scrollbar text-ink2">
-                  {entryContent.trim() ? (
-                    <div data-ui="journal-preview-content" className="space-y-1 text-[13px] leading-relaxed">
-                      {entryContent.split('\n').map((line, idx) => {
-                        if (line.startsWith('### ')) return <h4 key={idx} className="text-ink font-bold text-sm border-b border-line pb-1 mt-4">{line.replace('### ', '')}</h4>;
-                        if (line.startsWith('## ')) return <h3 key={idx} className="text-ink font-bold text-base mt-5 mb-2">{line.replace('## ', '')}</h3>;
-                        if (line.startsWith('# ')) return <h2 key={idx} className="text-glow font-bold text-lg mt-6 mb-3">{line.replace('# ', '')}</h2>;
-                        if (line.startsWith('> ')) return <blockquote key={idx} className="border-l-2 border-glow/50 pl-3 italic text-ink2 my-2 py-0.5 bg-glow/5">{line.replace('> ', '')}</blockquote>;
-                        if (line.startsWith('- ')) return <li key={idx} className="list-disc ml-4 my-1">{line.replace('- ', '')}</li>;
-                        if (line.trim() === '') return <div key={idx} className="h-2" />;
-                        return <p key={idx}>{line}</p>;
-                      })}
-                    </div>
+                <div data-ui="journal-summary" className="flex-1 p-6 overflow-y-auto custom-scrollbar text-ink2">
+                  {journalSummary.trim() ? (
+                    <pre data-ui="journal-summary-content" className="whitespace-pre-wrap break-words font-sans text-[13px] leading-relaxed text-ink2">{journalSummary}</pre>
                   ) : (
-                    <div data-ui="journal-preview-empty" className="h-full flex flex-col items-center justify-center text-center text-muted gap-2">
-                      <Eye className="w-5 h-5 text-line" /><span className="text-xs">Empty entry — start typing to preview.</span>
+                    <div data-ui="journal-summary-empty" className="h-full flex flex-col items-center justify-center text-center text-muted gap-2">
+                      <FileText className="w-5 h-5 text-line" /><span className="text-xs">No entries yet — write your first entry to build the summary.</span>
                     </div>
                   )}
                 </div>

@@ -22,6 +22,7 @@ import {
   Check,
 } from 'lucide-react';
 import { JournalStore, Goal, JournalSection } from '@/lib/journal';
+import GoalHeadline from '@/components/GoalHeadline';
 import { getMockUser } from '@/lib/auth';
 import { apiFetch } from '@/lib/api';
 import {
@@ -43,8 +44,10 @@ import {
 } from '@/lib/actionables';
 
 /* ------------------------------------------------------------------
-   Onboarding wizard — WELCOME → GOALS → per goal: SYSTEM → ACTIONABLES
-   → CHECKPOINT → REVIEW. Redesigned for orientation + speed:
+   Onboarding wizard — WELCOME → GOALS → per goal: CALIBRATE (system
+   diagnosis) → ACTIONABLES → CHECKPOINT → REVIEW. Calibration and
+   defining actionables are distinct phases in the phase map.
+   Redesigned for orientation + speed:
    a persistent phase map, plain-language coaching, progressive
    disclosure on the dense actionable config, smart defaults, and a
    sticky nav so the player is never lost or blocked.
@@ -112,11 +115,16 @@ type Step =
   | { kind: 'checkpoint'; idx: number } // after a goal is calibrated: add more or continue?
   | { kind: 'review' };
 
-/** Macro phases shown in the persistent phase map. */
+/**
+ * Macro phases shown in the persistent phase map. Calibration (diagnosing the
+ * system) and defining actionables are separate phases — a goal can be
+ * calibrated without yet having actionables, and vice versa.
+ */
 const PHASES = [
   { key: 'welcome', label: 'Welcome', icon: Sparkles },
   { key: 'goals', label: 'Goals', icon: Target },
   { key: 'calibrate', label: 'Calibrate', icon: Workflow },
+  { key: 'actionables', label: 'Actionables', icon: ListChecks },
   { key: 'review', label: 'Review', icon: ClipboardCheck },
 ] as const;
 
@@ -127,11 +135,12 @@ function phaseIndexFor(step: Step): number {
     case 'goals':
       return 1;
     case 'system':
+      return 2; // Calibrate — system diagnosis only
     case 'actions':
     case 'checkpoint':
-      return 2;
+      return 3; // Actionables — defining actionables (and the goal-done hub)
     case 'review':
-      return 3;
+      return 4;
   }
 }
 
@@ -396,9 +405,7 @@ function OnboardingInner() {
               .map((a) => ({ ...a, title: a.title.trim() })),
           }))
           .filter((t) => t.actionables.length > 0 || t.title.trim() !== DEFAULT_TRACK_TITLE || d.tracks.length === 1);
-        const baseSections = existing?.sections ?? [
-          { id: 'daily-log', title: 'Daily Log', entries: [] },
-        ];
+        const baseSections = existing?.sections ?? [];
         return {
           id: d.id,
           title: d.title,
@@ -439,7 +446,8 @@ function OnboardingInner() {
   // ---- Derived ----
   const activePhase = phaseIndexFor(step);
   const current = step.kind === 'system' || step.kind === 'actions' ? drafts[step.idx] : null;
-  const calibrateIdx = step.kind === 'system' || step.kind === 'actions' || step.kind === 'checkpoint' ? step.idx : null;
+  // The goal currently in focus across the Calibrate/Actionables/Checkpoint steps.
+  const activeGoalIdx = step.kind === 'system' || step.kind === 'actions' || step.kind === 'checkpoint' ? step.idx : null;
 
   // Sticky-footer navigation config, derived from the current step.
   const nav = useMemo(() => {
@@ -452,8 +460,15 @@ function OnboardingInner() {
         return { back: true, primary: { label: 'Define actionables', onClick: goNext, disabled: false, gold: false } };
       case 'actions':
         return { back: true, primary: { label: singleGoalMode ? 'Review' : 'Goal done', onClick: goNext, disabled: false, gold: false } };
-      case 'checkpoint':
+      case 'checkpoint': {
+        // If goals remain uncalibrated, the primary CTA advances to the next
+        // goal — otherwise the "next" button muscle-memory skips them to review.
+        const nextIdx = step.idx + 1 < drafts.length ? step.idx + 1 : null;
+        if (nextIdx !== null) {
+          return { back: true, primary: { label: `Calibrate next goal (${nextIdx + 1}/${drafts.length})`, onClick: () => setStep({ kind: 'system', idx: nextIdx }), disabled: false, gold: false } };
+        }
         return { back: true, primary: { label: 'Continue to review', onClick: () => setStep({ kind: 'review' }), disabled: false, gold: false } };
+      }
       case 'review':
         return { back: true, primary: { label: isSaving ? 'Saving…' : 'Activate system · +50 XP', onClick: handleFinish, disabled: isSaving, gold: true } };
     }
@@ -487,8 +502,8 @@ function OnboardingInner() {
         <div className="flex items-center gap-4">
           <span className="font-mono text-[11px] text-ink2 tracking-wider uppercase hidden sm:inline">
             {PHASES[activePhase].label}
-            {calibrateIdx !== null && drafts.length > 0 && (
-              <span className="text-muted"> · Goal {calibrateIdx + 1}/{drafts.length}</span>
+            {activeGoalIdx !== null && drafts.length > 0 && (
+              <span className="text-muted"> · Goal {activeGoalIdx + 1}/{drafts.length}</span>
             )}
           </span>
           <div className="seg-track w-28 h-1.5 hidden sm:flex" aria-hidden>
@@ -515,6 +530,8 @@ function OnboardingInner() {
                 onClick={() => {
                   if (p.key === 'welcome') setStep({ kind: 'welcome' });
                   else if (p.key === 'goals') setStep({ kind: 'goals' });
+                  else if (p.key === 'calibrate') setStep({ kind: 'system', idx: activeGoalIdx ?? 0 });
+                  else if (p.key === 'actionables') setStep({ kind: 'actions', idx: activeGoalIdx ?? 0 });
                 }}
                 className={`group flex items-center gap-3 px-3 py-2.5 border-l-2 text-left transition ${
                   state === 'active'
@@ -543,17 +560,28 @@ function OnboardingInner() {
             );
           })}
 
-          {/* Goal roster under Calibrate */}
+          {/* Goal roster — tracks progress across the Calibrate & Actionables phases */}
           {drafts.length > 0 && (
             <div className="mt-5 pt-5 border-t border-line">
               <div className="label mb-2">Goals · {drafts.length}</div>
               <div className="space-y-1">
-                {drafts.map((d) => (
-                  <div key={d.id} className="flex items-center gap-2 text-[11px] px-1 py-1">
-                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isGoalOnboarded(d) ? 'bg-glow dot-glow' : 'bg-muted/50'}`} />
-                    <span className={`truncate ${isGoalOnboarded(d) ? 'text-ink2' : 'text-muted'}`}>{d.title}</span>
-                  </div>
-                ))}
+                {drafts.map((d, i) => {
+                  const isActive = i === activeGoalIdx;
+                  return (
+                    <div
+                      key={d.id}
+                      data-ui={`onboarding-roster-${d.id}`}
+                      aria-current={isActive ? 'step' : undefined}
+                      className={`flex items-center gap-2 text-[11px] px-2 py-1.5 border-l-2 transition ${
+                        isActive ? 'border-glow bg-glow/[0.07] text-ink' : 'border-transparent'
+                      }`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isGoalOnboarded(d) ? 'bg-glow dot-glow' : 'bg-muted/50'}`} />
+                      <span className={`truncate ${isActive ? 'text-ink font-medium' : isGoalOnboarded(d) ? 'text-ink2' : 'text-muted'}`}>{d.title}</span>
+                      {isActive && <span className="ml-auto font-mono text-[8px] uppercase tracking-[0.15em] text-glow shrink-0">Editing</span>}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -582,6 +610,13 @@ function OnboardingInner() {
                 </React.Fragment>
               );
             })}
+            {activeGoalIdx !== null && drafts[activeGoalIdx] && (
+              <span data-ui="onboarding-phasestrip-goal" className="shrink-0 flex items-center gap-1.5 ml-auto pl-2 font-mono text-[10px] uppercase tracking-wider text-glow">
+                <Target className="w-3 h-3 shrink-0" />
+                <span className="max-w-[9rem] truncate">{drafts[activeGoalIdx].title}</span>
+                <span className="text-muted tabular-nums">{activeGoalIdx + 1}/{drafts.length}</span>
+              </span>
+            )}
           </div>
 
           <div className="flex-1 overflow-y-auto custom-scrollbar">
@@ -630,7 +665,7 @@ function OnboardingInner() {
               {/* ================= STEP: GOALS ================= */}
               {step.kind === 'goals' && (
                 <div data-ui="onboarding-step-goals" className="animate-fade-in">
-                  <div className="label text-glow mb-3">Phase 01 · Goals</div>
+                  <div className="label text-glow mb-3">Phase 02 · Goals</div>
                   <h2 className="font-display text-2xl sm:text-3xl font-semibold uppercase tracking-tight">
                     What are you trying to change?
                   </h2>
@@ -707,11 +742,9 @@ function OnboardingInner() {
               {step.kind === 'system' && current && (
                 <div data-ui="onboarding-step-system" className="animate-fade-in">
                   <div className="label text-glow mb-3 flex items-center gap-2">
-                    <Workflow className="w-3.5 h-3.5" /> Phase 02 · System diagnosis
+                    <Workflow className="w-3.5 h-3.5" /> Phase 03 · Calibrate · System diagnosis
                   </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-semibold uppercase tracking-tight">
-                    <span className="text-muted">Goal:</span> {current.title}
-                  </h2>
+                  <GoalHeadline key={`sys-${current.id}`} title={current.title} />
                   <p className="text-sm text-ink2 mt-3 leading-relaxed max-w-xl">
                     Map the loop you&rsquo;re actually running today, name the flaw, then write the system that should replace it.
                     Not sure? <button data-ui="onboarding-system-example-toggle" onClick={() => setShowExample((v) => !v)} className="text-glow hover:underline inline-flex items-center gap-0.5">
@@ -781,11 +814,9 @@ function OnboardingInner() {
               {step.kind === 'actions' && current && (
                 <div data-ui="onboarding-step-actions" className="animate-fade-in">
                   <div className="label text-glow mb-3 flex items-center gap-2">
-                    <ListChecks className="w-3.5 h-3.5" /> Phase 03 · Actionables
+                    <ListChecks className="w-3.5 h-3.5" /> Phase 04 · Actionables
                   </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-semibold uppercase tracking-tight">
-                    <span className="text-muted">Goal:</span> {current.title}
-                  </h2>
+                  <GoalHeadline key={`act-${current.id}`} title={current.title} />
                   <p className="text-sm text-ink2 mt-3 leading-relaxed max-w-xl">
                     Concrete steps that install the fix. Just name each one — it pays an XP bounty when you log proof.
                     Tap <span className="text-glow">Tune</span> to adjust how often, how hard, and what counts as done.
@@ -984,6 +1015,17 @@ function OnboardingInner() {
                           <Plus className="w-3.5 h-3.5" /> Add &amp; calibrate
                         </button>
                       </div>
+
+                      {/* Escape hatch — finish now without calibrating remaining goals */}
+                      {nextIdx !== null && (
+                        <button
+                          data-ui="onboarding-checkpoint-skip-review"
+                          onClick={() => setStep({ kind: 'review' })}
+                          className="w-full text-center font-mono text-[10px] uppercase tracking-wider text-muted hover:text-glow py-2 transition"
+                        >
+                          Skip remaining · go straight to review
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
