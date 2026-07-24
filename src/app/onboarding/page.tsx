@@ -42,6 +42,7 @@ import {
   DEFAULT_TRACK_ID,
   DEFAULT_TRACK_TITLE,
 } from '@/lib/actionables';
+import { Button } from '@/components/ui/Button';
 
 /* ------------------------------------------------------------------
    Onboarding wizard — WELCOME → GOALS → per goal: CALIBRATE (system
@@ -726,9 +727,9 @@ function OnboardingInner() {
                           className="input-sys w-full text-sm text-ink placeholder-muted/60 py-1.5"
                         />
                       </div>
-                      <button data-ui="onboarding-add-goal-button" onClick={() => handleAddGoal()} disabled={!newGoalTitle.trim()} className="btn-sys chamfer-sm text-[11px] font-mono uppercase tracking-wider px-3 py-1.5 flex items-center gap-1.5">
+                      <Button data-ui="onboarding-add-goal-button" variant="sys" size="sm" onClick={() => handleAddGoal()} disabled={!newGoalTitle.trim()} className="gap-1.5">
                         <Plus className="w-3.5 h-3.5" /> Add
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
@@ -1006,14 +1007,16 @@ function OnboardingInner() {
                             className="input-sys w-full text-sm text-ink placeholder-muted/60 py-1.5"
                           />
                         </div>
-                        <button
+                        <Button
                           data-ui="onboarding-checkpoint-add-button"
+                          variant="sys"
+                          size="sm"
                           onClick={handleAddGoalAndCalibrate}
                           disabled={!newGoalTitle.trim()}
-                          className="btn-sys chamfer-sm text-[11px] font-mono uppercase tracking-wider px-3 py-1.5 flex items-center gap-1.5"
+                          className="gap-1.5"
                         >
                           <Plus className="w-3.5 h-3.5" /> Add &amp; calibrate
-                        </button>
+                        </Button>
                       </div>
 
                       {/* Escape hatch — finish now without calibrating remaining goals */}
@@ -1109,24 +1112,25 @@ function OnboardingInner() {
           <footer data-ui="onboarding-nav" className="shrink-0 border-t border-line bg-void2/80 backdrop-blur-md">
             <div className="max-w-3xl mx-auto px-4 sm:px-8 py-4 flex items-center justify-between gap-3">
               {nav?.back ? (
-                <button data-ui="onboarding-nav-back" onClick={goBack} className="chamfer flex items-center gap-2 border border-line hover:border-lineglow text-ink2 hover:text-ink font-mono text-xs uppercase tracking-[0.16em] px-5 py-3 transition">
+                <Button data-ui="onboarding-nav-back" variant="ghost" onClick={goBack} className="tracking-[0.16em] px-5 py-3">
                   <ArrowLeft className="w-4 h-4" /> Back
-                </button>
+                </Button>
               ) : (
                 <span />
               )}
-              <button
+              <Button
                 data-ui="onboarding-nav-next"
+                variant={nav?.primary.gold ? 'gold' : 'sys'}
                 onClick={nav?.primary.onClick}
                 disabled={nav?.primary.disabled}
-                className={`${nav?.primary.gold ? 'btn-gold' : 'btn-sys'} chamfer led flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] px-7 py-3`}
+                className="led tracking-[0.16em] px-7 py-3"
               >
                 {step.kind === 'review'
                   ? (isSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ClipboardCheck className="w-4 h-4" />)
                   : null}
                 {nav?.primary.label}
                 {step.kind !== 'review' && <ArrowRight className="w-4 h-4" />}
-              </button>
+              </Button>
             </div>
           </footer>
         </main>

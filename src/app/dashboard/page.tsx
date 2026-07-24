@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -39,7 +39,9 @@ import {
 import { RankBadge } from '@/components/RankBadge';
 import { StatusWindow } from '@/components/StatusWindow';
 import { LevelUpOverlay } from '@/components/LevelUpOverlay';
-import { XpToastStack, XpToastItem } from '@/components/XpToastStack';
+import { useToast } from '@/components/ui/Toast';
+import { Button, buttonVariants } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { UserChip } from '@/components/UserChip';
 
 /* ------------------------------------------------------------------
@@ -70,8 +72,7 @@ export default function DashboardPage() {
   const [levelInfo, setLevelInfo] = useState<LevelInfo>(() => computeLevel(0));
   const [showStatus, setShowStatus] = useState(false);
   const [levelUpQueue, setLevelUpQueue] = useState<{ level: number; rankChanged: boolean }[]>([]);
-  const [xpToasts, setXpToasts] = useState<XpToastItem[]>([]);
-  const toastIdRef = useRef(0);
+  const { pushXp } = useToast();
   const [patternsCount, setPatternsCount] = useState(0);
 
   // Proof-note modal state
@@ -139,9 +140,7 @@ export default function DashboardPage() {
       if (!data.success || !data.applied) return;
       const previousLevel = levelInfo.level;
       setLevelInfo(data.level);
-      const toastId = toastIdRef.current++;
-      setXpToasts((prev) => [...prev, { id: toastId, label, xp }]);
-      setTimeout(() => setXpToasts((prev) => prev.filter((t) => t.id !== toastId)), 2600);
+      pushXp(label, xp);
       if (data.leveledUp) {
         const rankChanged = rankForLevel(data.level.level).label !== rankForLevel(data.previousLevel ?? previousLevel).label;
         setLevelUpQueue((prev) => [...prev, { level: data.level.level, rankChanged }]);
@@ -303,7 +302,7 @@ export default function DashboardPage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Link data-ui="dashboard-open-journal" href="/app" className="btn-sys chamfer-sm hidden sm:flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider px-4 py-2">
+          <Link data-ui="dashboard-open-journal" href="/app" className={buttonVariants({ variant: 'sys', size: 'sm', className: 'hidden sm:flex px-4 py-2' })}>
             <PenLine className="w-3.5 h-3.5" /> Open Journal <ArrowRight className="w-3.5 h-3.5" />
           </Link>
           <RankBadge levelInfo={levelInfo} onClick={() => setShowStatus(true)} />
@@ -337,7 +336,7 @@ export default function DashboardPage() {
 
           {/* Quick nav (mobile journal button + patterns) */}
           <div className="flex sm:hidden gap-2 mt-3">
-            <Link href="/app" className="btn-sys chamfer-sm flex-1 flex items-center justify-center gap-2 text-[11px] font-mono uppercase tracking-wider py-2.5">
+            <Link href="/app" className={buttonVariants({ variant: 'sys', size: 'sm', className: 'flex-1 py-2.5' })}>
               <PenLine className="w-3.5 h-3.5" /> Open Journal
             </Link>
           </div>
@@ -470,14 +469,16 @@ export default function DashboardPage() {
                               <Coins className="w-3 h-3" /> +{a.bounty}
                             </span>
                             {open ? (
-                              <button
+                              <Button
                                 data-ui={`dashboard-actionable-complete-${a.id}`}
+                                variant="gold"
+                                size="sm"
                                 onClick={() => handleCompleteClick(goal, a)}
-                                className="btn-gold chamfer-sm text-[10px] font-mono uppercase tracking-wider px-3 py-1.5 shrink-0"
+                                className="text-[10px] px-3 shrink-0"
                                 title={a.proofType === 'journal' && !hasEntryToday(goal) ? 'Requires today\'s journal entry — opens the journal' : 'Complete and claim bounty'}
                               >
                                 {a.proofType === 'journal' && !hasEntryToday(goal) ? 'Write proof' : 'Claim'}
-                              </button>
+                              </Button>
                             ) : (
                               <span className="font-mono text-[9px] text-muted uppercase tracking-wider shrink-0">{doneToday ? 'Done today' : a.cadence === 'one-off' ? 'Done' : 'Cooling'}</span>
                             )}
@@ -524,9 +525,13 @@ export default function DashboardPage() {
       </main>
 
       {/* Proof-note modal */}
-      {proofTarget && (
-        <div data-ui="dashboard-proof-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-void/80 backdrop-blur-sm p-4" onClick={() => setProofTarget(null)}>
-          <div className="hud card-frame-in w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+      <Modal
+        open={!!proofTarget}
+        onClose={() => setProofTarget(null)}
+        className="card-frame-in max-w-md p-6"
+      >
+        {proofTarget && (
+          <div data-ui="dashboard-proof-modal">
             <div className="label text-gold mb-2 flex items-center gap-1.5">
               <Coins className="w-3.5 h-3.5" /> Claim bounty · +{proofTarget.actionable.bounty} XP
             </div>
@@ -545,28 +550,25 @@ export default function DashboardPage() {
               />
             </div>
             <div className="mt-5 flex items-center justify-end gap-2">
-              <button data-ui="dashboard-proof-cancel" onClick={() => setProofTarget(null)} className="chamfer-sm border border-line hover:border-lineglow text-ink2 hover:text-ink font-mono text-[11px] uppercase tracking-wider px-4 py-2 transition">
+              <Button data-ui="dashboard-proof-cancel" variant="ghost" size="sm" onClick={() => setProofTarget(null)}>
                 Cancel
-              </button>
-              <button data-ui="dashboard-proof-submit" onClick={submitProof} disabled={!proofText.trim()} className="btn-gold chamfer-sm font-mono text-[11px] uppercase tracking-wider px-5 py-2">
+              </Button>
+              <Button data-ui="dashboard-proof-submit" variant="gold" size="sm" onClick={submitProof} disabled={!proofText.trim()}>
                 Submit proof · claim
-              </button>
+              </Button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* System-calibration modal */}
-      {calibrateTarget && (
-        <div
-          data-ui="dashboard-calibrate-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="calibrate-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-void/80 backdrop-blur-sm p-4"
-          onClick={() => setCalibrateTarget(null)}
-        >
-          <div className="hud card-frame-in w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto custom-scrollbar" onClick={(e) => e.stopPropagation()}>
+      <Modal
+        open={!!calibrateTarget}
+        onClose={() => setCalibrateTarget(null)}
+        className="card-frame-in max-w-lg p-6 max-h-[90vh] overflow-y-auto custom-scrollbar"
+      >
+        {calibrateTarget && (
+          <div data-ui="dashboard-calibrate-modal" aria-labelledby="calibrate-title">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="label text-glow mb-1 flex items-center gap-1.5">
@@ -607,17 +609,17 @@ export default function DashboardPage() {
             <div className="mt-6 flex items-center justify-between gap-2">
               <p className="text-[10px] text-muted font-mono uppercase tracking-wider">Esc to dismiss</p>
               <div className="flex items-center gap-2">
-                <button data-ui="dashboard-calibrate-cancel" onClick={() => setCalibrateTarget(null)} className="chamfer-sm border border-line hover:border-lineglow text-ink2 hover:text-ink font-mono text-[11px] uppercase tracking-wider px-4 py-2 transition focus:outline-none focus-visible:ring-1 focus-visible:ring-glow/50">
+                <Button data-ui="dashboard-calibrate-cancel" variant="ghost" size="sm" onClick={() => setCalibrateTarget(null)}>
                   Cancel
-                </button>
-                <button data-ui="dashboard-calibrate-save" onClick={submitCalibration} className="btn-sys chamfer-sm font-mono text-[11px] uppercase tracking-wider px-5 py-2 flex items-center gap-1.5 focus:outline-none focus-visible:ring-1 focus-visible:ring-glow/50">
+                </Button>
+                <Button data-ui="dashboard-calibrate-save" variant="sys" size="sm" onClick={submitCalibration}>
                   <CheckCircle2 className="w-3.5 h-3.5" /> Save calibration
-                </button>
+                </Button>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* Hunter System overlays */}
       {showStatus && (
@@ -637,7 +639,6 @@ export default function DashboardPage() {
           onDone={() => setLevelUpQueue((q) => q.slice(1))}
         />
       )}
-      <XpToastStack toasts={xpToasts} />
     </div>
   );
 }

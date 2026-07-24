@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookText, Mail, Lock, AlertCircle, LogIn } from 'lucide-react';
 import { setMockUser } from '@/lib/auth';
+import { Button } from '@/components/ui/Button';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -85,15 +86,16 @@ export default function LoginPage() {
             </div>
           )}
 
-          <button
+          <Button
             data-ui="login-submit-button"
             type="submit"
+            variant="sys"
             disabled={isSubmitting}
-            className="btn-sys chamfer w-full flex items-center justify-center gap-2 text-sm font-mono uppercase tracking-wider py-2.5"
+            className="w-full text-sm py-2.5"
           >
             <LogIn className="w-4 h-4" />
             {isSubmitting ? 'Connecting…' : 'Enter'}
-          </button>
+          </Button>
 
           <p className="text-center label text-[10px] normal-case tracking-normal text-muted">
             Demo mode — any email &amp; password will sign you in.

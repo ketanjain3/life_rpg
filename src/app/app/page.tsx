@@ -27,6 +27,7 @@ import {
   Trash2,
   CornerDownLeft,
   LayoutDashboard,
+  Menu,
 } from 'lucide-react';
 import { JournalStore, Goal, JournalSection, JournalEntry } from '@/lib/journal';
 import { normalizeTracks, isDefaultOnlyTracks, type Track } from '@/lib/actionables';
@@ -37,7 +38,8 @@ import { LevelInfo, computeLevel, rankForLevel } from '@/lib/gamification';
 import { RankBadge } from '@/components/RankBadge';
 import { StatusWindow } from '@/components/StatusWindow';
 import { LevelUpOverlay } from '@/components/LevelUpOverlay';
-import { XpToastStack, XpToastItem } from '@/components/XpToastStack';
+import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
 import { DailyQuests, QuestItem } from '@/components/DailyQuests';
 import { UserChip } from '@/components/UserChip';
 
@@ -190,6 +192,7 @@ export default function Dashboard() {
   const [surface, setSurface] = useState<Surface>('journal');
   const [focusMode, setFocusMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // ESC exits focus mode
   useEffect(() => {
@@ -225,8 +228,7 @@ export default function Dashboard() {
   const [levelInfo, setLevelInfo] = useState<LevelInfo>(() => computeLevel(0));
   const [showStatus, setShowStatus] = useState(false);
   const [levelUpQueue, setLevelUpQueue] = useState<{ level: number; rankChanged: boolean }[]>([]);
-  const [xpToasts, setXpToasts] = useState<XpToastItem[]>([]);
-  const toastIdRef = useRef(0);
+  const { pushXp } = useToast();
 
   const claimReward = async (rewardKey: string, xp: number, label: string) => {
     try {
@@ -241,9 +243,7 @@ export default function Dashboard() {
       const previousLevel = levelInfo.level;
       setLevelInfo(data.level);
 
-      const toastId = toastIdRef.current++;
-      setXpToasts((prev) => [...prev, { id: toastId, label, xp }]);
-      setTimeout(() => setXpToasts((prev) => prev.filter((t) => t.id !== toastId)), 2600);
+      pushXp(label, xp);
 
       if (data.leveledUp) {
         const rankChanged = rankForLevel(data.level.level).label !== rankForLevel(data.previousLevel ?? previousLevel).label;
@@ -513,6 +513,7 @@ export default function Dashboard() {
     setActiveGoalId(goalId);
     setActiveSectionId(sectionId);
     setSurface('journal');
+    setMobileNavOpen(false);
   };
 
   const shiftJournalDay = (delta: number) => {
@@ -732,6 +733,9 @@ export default function Dashboard() {
       {!focusMode && (
         <header data-ui="app-topbar" className="h-16 flex items-center justify-between px-4 sm:px-6 border-b border-line bg-void2/70 backdrop-blur-md z-30 shrink-0">
           <div data-ui="app-topbar-brand" className="flex items-center gap-3">
+            <button data-ui="app-topbar-menu" onClick={() => setMobileNavOpen(true)} title="Menu" className="md:hidden text-ink2 hover:text-ink border border-line hover:border-lineglow p-2 transition">
+              <Menu className="w-4 h-4" />
+            </button>
             <div data-ui="app-topbar-logo" className="chamfer-sm w-8 h-8 border border-glow/70 flex items-center justify-center text-glow led">
               <BookText className="w-4 h-4" />
             </div>
@@ -753,16 +757,16 @@ export default function Dashboard() {
             {surface === 'journal' && (
               <div data-ui="journal-save-controls" className="flex items-center gap-2">
                 {saveIndicator(saveStatus, 'SAVED')}
-                <button data-ui="journal-save-button" onClick={triggerManualSave} className="text-[11px] font-mono tracking-wider uppercase border border-line hover:border-lineglow text-ink2 hover:text-ink px-3 py-1.5 flex items-center gap-2 transition">
+                <button data-ui="journal-save-button" onClick={triggerManualSave} className="hidden sm:flex text-[11px] font-mono tracking-wider uppercase border border-line hover:border-lineglow text-ink2 hover:text-ink px-3 py-1.5 items-center gap-2 transition">
                   <Save className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Save</span>
                 </button>
-                <button data-ui="journal-restore-toggle" onClick={() => setShowBackups(!showBackups)} className={`text-[11px] font-mono tracking-wider uppercase border px-3 py-1.5 flex items-center gap-2 transition ${showBackups ? 'bg-glow/10 border-glow/40 text-glow' : 'border-line hover:border-lineglow text-ink2'}`}>
+                <button data-ui="journal-restore-toggle" onClick={() => setShowBackups(!showBackups)} className={`hidden sm:flex text-[11px] font-mono tracking-wider uppercase border px-3 py-1.5 items-center gap-2 transition ${showBackups ? 'bg-glow/10 border-glow/40 text-glow' : 'border-line hover:border-lineglow text-ink2'}`}>
                   <History className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Restore</span>
                 </button>
               </div>
             )}
 
-            <Link data-ui="app-topbar-dashboard" href="/dashboard" title="Command deck" className="text-[11px] font-mono tracking-wider uppercase border border-line hover:border-lineglow text-ink2 hover:text-ink px-3 py-1.5 flex items-center gap-2 transition">
+            <Link data-ui="app-topbar-dashboard" href="/dashboard" title="Command deck" className="hidden sm:flex text-[11px] font-mono tracking-wider uppercase border border-line hover:border-lineglow text-ink2 hover:text-ink px-3 py-1.5 items-center gap-2 transition">
               <LayoutDashboard className="w-3.5 h-3.5" /> <span className="hidden lg:inline">Deck</span>
             </Link>
 
@@ -781,9 +785,13 @@ export default function Dashboard() {
       {/* Main frame */}
       <div className="flex-1 flex overflow-hidden">
 
-        {/* Left rail (desktop) */}
+        {/* Left rail (desktop) / slide-in drawer (mobile) */}
         {!focusMode && (
-          <aside data-ui="app-sidebar" className="hidden md:flex w-72 border-r border-line bg-void2/40 flex-col shrink-0">
+          <>
+            {mobileNavOpen && (
+              <div data-ui="app-sidebar-backdrop" onClick={() => setMobileNavOpen(false)} className="fixed inset-0 bg-black/60 z-40 md:hidden" />
+            )}
+            <aside data-ui="app-sidebar" className={`${mobileNavOpen ? 'flex' : 'hidden'} md:flex fixed md:static inset-y-0 left-0 z-50 md:z-auto w-72 border-r border-line bg-void2 md:bg-void2/40 flex-col shrink-0`}>
             {/* Surface switch */}
             <nav data-ui="sidebar-surface-nav" className="p-3 flex flex-col gap-1 border-b border-line">
               <button data-ui="sidebar-nav-journal" onClick={() => setSurface('journal')} className={`flex items-center gap-3 px-3 py-2.5 font-mono text-xs tracking-[0.12em] uppercase transition border ${surface === 'journal' ? 'text-glow border-lineglow bg-glow/[0.06]' : 'text-ink2 border-transparent hover:text-ink'}`}>
@@ -793,6 +801,14 @@ export default function Dashboard() {
                 <span className="flex items-center gap-3"><Radar className="w-4 h-4" /> Patterns</span>
                 {patterns.length > 0 && <span className="text-[10px] text-muted">{patterns.length}</span>}
               </button>
+              {surface === 'journal' && (
+                <button data-ui="sidebar-nav-restore" onClick={() => { setShowBackups(true); setMobileNavOpen(false); }} className="sm:hidden flex items-center gap-3 px-3 py-2.5 font-mono text-xs tracking-[0.12em] uppercase transition border border-transparent text-ink2 hover:text-ink">
+                  <History className="w-4 h-4" /> Restore
+                </button>
+              )}
+              <Link data-ui="sidebar-nav-dashboard" href="/dashboard" className="sm:hidden flex items-center gap-3 px-3 py-2.5 font-mono text-xs tracking-[0.12em] uppercase transition border border-transparent text-ink2 hover:text-ink">
+                <LayoutDashboard className="w-4 h-4" /> Command Deck
+              </Link>
             </nav>
 
             {surface === 'journal' ? (
@@ -948,7 +964,8 @@ export default function Dashboard() {
                 </div>
               </div>
             )}
-          </aside>
+            </aside>
+          </>
         )}
 
         {/* Main content */}
@@ -966,9 +983,9 @@ export default function Dashboard() {
                 <button data-ui="journal-restore-close" onClick={() => setShowBackups(false)} className="p-1 border border-line hover:border-lineglow text-ink2 hover:text-ink transition"><X className="w-4 h-4" /></button>
               </div>
               <div className="p-4 border-b border-line">
-                <button data-ui="journal-create-restore-point" onClick={handleManualBackup} className="btn-sys chamfer w-full text-xs font-mono uppercase tracking-wider py-2.5 flex items-center justify-center gap-2">
+                <Button data-ui="journal-create-restore-point" variant="sys" onClick={handleManualBackup} className="w-full py-2.5">
                   <Plus className="w-4 h-4" /> Create Restore Point
-                </button>
+                </Button>
               </div>
               <div data-ui="journal-restore-list" className="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-2">
                 <div className="label mb-1">Available Points</div>
@@ -1034,7 +1051,6 @@ export default function Dashboard() {
           onDone={() => setLevelUpQueue((q) => q.slice(1))}
         />
       )}
-      <XpToastStack toasts={xpToasts} />
     </div>
   );
 
@@ -1187,9 +1203,9 @@ export default function Dashboard() {
             </div>
             <div className="flex items-center justify-between mt-3 pt-3 border-t border-line">
               <span className="label">{saveIndicatorText()}</span>
-              <button data-ui="patterns-log-button" onClick={handleLogPattern} disabled={!newPatternText.trim()} className="btn-sys chamfer text-xs font-mono uppercase tracking-wider px-4 py-2 flex items-center gap-2">
+              <Button data-ui="patterns-log-button" variant="sys" onClick={handleLogPattern} disabled={!newPatternText.trim()}>
                 <Plus className="w-4 h-4" /> Log pattern <span className="hidden sm:inline text-muted normal-case tracking-normal ml-1 flex items-center gap-1"><CornerDownLeft className="w-3 h-3" />⌘</span>
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -1266,7 +1282,7 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="flex flex-col gap-1.5 shrink-0">
-          <button data-ui={`pattern-noticed-again-${p.id}`} onClick={() => handleNoticedAgain(p.id)} title="Noticed again today" className="btn-sys chamfer-sm text-[10px] font-mono uppercase tracking-wider px-2.5 py-1.5 whitespace-nowrap">+1</button>
+          <Button data-ui={`pattern-noticed-again-${p.id}`} variant="sys" size="sm" onClick={() => handleNoticedAgain(p.id)} title="Noticed again today" className="text-[10px] px-2.5 whitespace-nowrap">+1</Button>
           <button data-ui={`pattern-delete-${p.id}`} onClick={() => handleDeletePattern(p.id)} title="Delete" className="text-muted hover:text-hp p-1.5 border border-line hover:border-hp/40 transition flex justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
         </div>
       </div>

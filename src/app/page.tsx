@@ -17,6 +17,7 @@ import {
   Puzzle as PuzzleIcon,
 } from 'lucide-react';
 import { getMockUser } from '@/lib/auth';
+import { Button, buttonVariants } from '@/components/ui/Button';
 
 /* ---------------------------------------------------------------
    Animated constellation field — the "video" layer.
@@ -374,13 +375,15 @@ export default function Landing() {
             <a href="#notice" className="hover:text-glow transition">Notice</a>
             <a href="#surface" className="hover:text-glow transition">Surface</a>
           </nav>
-          <button
+          <Button
             data-ui="landing-nav-enter"
+            variant="sys"
+            size="sm"
             onClick={enter}
-            className="btn-sys chamfer-sm text-[11px] font-mono uppercase tracking-[0.16em] px-4 py-1.5 flex items-center gap-2"
+            className="tracking-[0.16em]"
           >
             {hasSession ? 'Open app' : 'Enter'} <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -444,18 +447,19 @@ export default function Landing() {
             className="mt-9 flex flex-col sm:flex-row items-center gap-3"
             style={{ animation: 'land-fade-up 0.8s ease 1.15s both' }}
           >
-            <button
+            <Button
               data-ui="landing-hero-cta"
+              variant="sys"
               onClick={enter}
-              className="btn-sys chamfer group flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.18em] px-7 py-3.5 led"
+              className="group tracking-[0.18em] px-7 py-3.5 led"
             >
               {hasSession ? 'Continue reflecting' : 'Begin the log'}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </button>
+            </Button>
             <a
               data-ui="landing-hero-secondary"
               href="#write"
-              className="chamfer flex items-center gap-2 border border-line hover:border-lineglow text-ink2 hover:text-ink font-mono text-xs uppercase tracking-[0.18em] px-6 py-3.5 transition"
+              className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'tracking-[0.18em] py-3.5' })}
             >
               See how it works
             </a>
@@ -629,14 +633,15 @@ export default function Landing() {
               A few honest lines a day. In a week, you&rsquo;ll start seeing the shape of
               your own mind.
             </p>
-            <button
+            <Button
               data-ui="landing-final-cta-button"
+              variant="sys"
               onClick={enter}
-              className="btn-sys chamfer group mt-9 inline-flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.18em] px-8 py-4 led"
+              className="group mt-9 tracking-[0.18em] px-8 py-4 led"
             >
               {hasSession ? 'Open Reflect' : 'Enter Reflect'}
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </button>
+            </Button>
             <p className="mt-5 label text-[10px] normal-case tracking-normal text-muted">
               Demo mode — any email &amp; password signs you in.
             </p>

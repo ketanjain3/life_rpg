@@ -1,7 +1,7 @@
 'use client';
 
-import { X } from 'lucide-react';
 import { LevelInfo, rankForLevel } from '@/lib/gamification';
+import { Modal } from '@/components/ui/Modal';
 
 function SegGauge({ pct, color, glow, cells = 10 }: { pct: number; color: string; glow: string; cells?: number }) {
   const lit = Math.round((Math.min(100, pct) / 100) * cells);
@@ -44,25 +44,13 @@ export function StatusWindow({
   ];
 
   return (
-    <div
-      data-ui="status-window-overlay"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-void/80 backdrop-blur-sm p-4 animate-fade-in"
-      onClick={onClose}
+    <Modal
+      open
+      onClose={onClose}
+      title="『 Hunter Status 』"
+      style={{ boxShadow: `0 0 60px -10px ${rank.glow}` }}
     >
-      <div
-        data-ui="status-window"
-        className="hud w-full max-w-md overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-        style={{ boxShadow: `0 0 60px -10px ${rank.glow}` }}
-      >
-        <div data-ui="status-window-header" className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-          <span className="label text-glow tracking-[0.22em]">『 Hunter Status 』</span>
-          <button data-ui="status-window-close" onClick={onClose} className="text-muted hover:text-ink transition">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-6">
+      <div data-ui="status-window" className="p-6">
           <div className="flex items-center gap-4">
             <div
               className="chamfer w-16 h-16 border-2 flex items-center justify-center font-display font-bold text-3xl shrink-0"
@@ -106,8 +94,7 @@ export function StatusWindow({
           <p className="text-[11px] text-muted mt-6 leading-relaxed text-center">
             Total XP earned: <span className="text-ink2 font-mono">{levelInfo.totalXp.toLocaleString()}</span>
           </p>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
